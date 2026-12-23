@@ -9,6 +9,7 @@ function localize(){
   document.title='CueCarry — '+t('title')
   for(const e of document.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t)
   el('language').value=lang
+  el('bookmarkLink').href='https://tryu-ai.github.io/cuecarry/at/#'+lang
   el('pasted').placeholder=t('example')
   el('pasted').setAttribute('aria-label',t('paste'))
   el('searchBox').placeholder=t('find')

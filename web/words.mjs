@@ -1,4 +1,5 @@
 const words={
+ passNote:['Have one copy each? Send a sound bookmark.','两个人各有一份？发一枚声音书签。'],
  openListen:['Make a listening copy or place replies','选听 · 截原声或整理回复'],
  addForReview:['Ask about this original line','请人听这句旧版原声'],
  oldOnly:['Listening copy · original audio','选听 · 取自旧版原声'],

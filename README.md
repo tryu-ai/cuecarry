@@ -2,7 +2,9 @@
 
 **Move subtitles and review notes to a new cut by matching the sound of two exports.**
 
-[Open the editor](https://tryu-ai.github.io/cuecarry/#en) · [Find the original quote](https://tryu-ai.github.io/cuecarry/#en-quote) · [Ask a guest](https://tryu-ai.github.io/cuecarry/listen/#en) · [中文说明](README.zh.md) · [How it was tested](bench/README.md)
+[Open the editor](https://tryu-ai.github.io/cuecarry/#en) · [Find the original quote](https://tryu-ai.github.io/cuecarry/#en-quote) · [Ask a guest](https://tryu-ai.github.io/cuecarry/listen/#en) · [Sound bookmarks](https://tryu-ai.github.io/cuecarry/at/#en) · [中文说明](README.zh.md) · [How it was tested](bench/README.md)
+
+**Have one file each?** [Pass a sound bookmark](at/README.md). Leave a note at 0:18 in your recording. The editor can play that line at 0:00.84 in a different cut using just the note and their own copy.
 
 The translations are finished. Then the producer moves a line from the middle of the episode to the cold open.
 
@@ -63,7 +65,7 @@ For batch jobs or assistants, add `--strict`. Exit 2 keeps the output but flags 
 
 ```sh
 node build.mjs
-node --test test/*.test.mjs listen/*.test.mjs
+node --test test/*.test.mjs listen/*.test.mjs at/*.test.mjs
 ```
 
 The [optional browser test](test/browser.py) exercises file import, two-way search, playback, edits, undo, export and reopening offline. The [benchmark](bench/README.md) includes a real broadcast edit and a controlled test with known cuts.

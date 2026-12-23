@@ -1,6 +1,8 @@
 # 跟片 · CueCarry
 
-[打开示例](https://tryu-ai.github.io/cuecarry/#zh) · [找一句话的上下文](https://tryu-ai.github.io/cuecarry/#zh-quote) · [选几句给嘉宾听](https://tryu-ai.github.io/cuecarry/listen/#zh) · [English](README.md) · [实验记录](bench/README.md)
+[打开示例](https://tryu-ai.github.io/cuecarry/#zh) · [找一句话的上下文](https://tryu-ai.github.io/cuecarry/#zh-quote) · [选几句给嘉宾听](https://tryu-ai.github.io/cuecarry/listen/#zh) · [声音书签](https://tryu-ai.github.io/cuecarry/at/#zh) · [English](README.md) · [实验记录](bench/README.md)
+
+**两个人各有一份录音？** [发一枚声音书签](at/README.zh.md)。你在 00:18 留言，对方打开自己的新版就能听到挪去片头的这句话。
 
 字幕校完了，制片人又想把中间那句话挪到片头。手里只有两份导出文件，三种语言的字幕还得重新对。
 

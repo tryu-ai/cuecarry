@@ -509,7 +509,7 @@ progress{accent-color:var(--green);width:100%;height:8px;margin:16px 0 0}
       <label class="drop"><span class="mark">A</span><strong data-t="first"></strong><small></small><input id="before" type="file" accept="audio/*,video/*,.mkv,.m4a,.wav,.mp3,.mov,.mp4"></label>
       <label class="drop"><span class="mark">B</span><strong data-t="second"></strong><small></small><input id="after" type="file" accept="audio/*,video/*,.mkv,.m4a,.wav,.mp3,.mov,.mp4"></label>
     </div>
-    <p id="hint" class="note" data-t="sameSound"></p>
+    <p id="hint" class="note"><span data-t="sameSound"></span> <a href="https://tryu-ai.github.io/cuecarry/at/" id="bookmarkLink" rel="noreferrer" target="_blank" data-t="passNote"></a></p>
     <label class="drop wide"><span class="mark"><svg><use href="#add"/></svg></span><strong id="thirdName"></strong><small></small>
     <input id="sheets" type="file" multiple accept=".srt,.vtt,.txt,.csv,.tsv"></label>
     <details id="paste"><summary data-t="paste"></summary><textarea id="pasted" spellcheck="false"></textarea></details>
@@ -1571,6 +1571,7 @@ function bundle(outs) {
 
 ;
 const words={
+ passNote:['Have one copy each? Send a sound bookmark.','两个人各有一份？发一枚声音书签。'],
  openListen:['Make a listening copy or place replies','选听 · 截原声或整理回复'],
  addForReview:['Ask about this original line','请人听这句旧版原声'],
  oldOnly:['Listening copy · original audio','选听 · 取自旧版原声'],
@@ -2726,6 +2727,7 @@ function localize(){
   document.title='CueCarry — '+t('title')
   for(const e of document.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t)
   el('language').value=lang
+  el('bookmarkLink').href='https://tryu-ai.github.io/cuecarry/at/#'+lang
   el('pasted').placeholder=t('example')
   el('pasted').setAttribute('aria-label',t('paste'))
   el('searchBox').placeholder=t('find')

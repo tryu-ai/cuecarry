@@ -1,5 +1,6 @@
 // Regenerate the single-file edition. Run with Node 22+, no package install.
 import './listen/build.mjs'
+import './at/build.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { Script } from 'node:vm'
