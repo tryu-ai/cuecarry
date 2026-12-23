@@ -1,0 +1,216 @@
+{
+  "clean": {
+    "compared": 132,
+    "unchanged": 0,
+    "bestSingleOffset": 23,
+    "lossless": {
+      "counts": {
+        "unique": {
+          "n": 132,
+          "right": 132,
+          "wrong": 0,
+          "review": 0
+        },
+        "cut": {
+          "n": 17,
+          "right": 0,
+          "wrong": 0,
+          "review": 17
+        },
+        "repeated": {
+          "n": 3,
+          "right": 0,
+          "wrong": 0,
+          "review": 3
+        },
+        "removed": {
+          "n": 21,
+          "right": 0,
+          "wrong": 0,
+          "review": 21
+        }
+      },
+      "maxErrorMs": 0,
+      "segments": 16
+    },
+    "mp3": {
+      "counts": {
+        "unique": {
+          "n": 132,
+          "right": 132,
+          "wrong": 0,
+          "review": 0
+        },
+        "cut": {
+          "n": 17,
+          "right": 0,
+          "wrong": 0,
+          "review": 17
+        },
+        "repeated": {
+          "n": 3,
+          "right": 0,
+          "wrong": 0,
+          "review": 3
+        },
+        "removed": {
+          "n": 21,
+          "right": 0,
+          "wrong": 0,
+          "review": 21
+        }
+      },
+      "maxErrorMs": 0,
+      "segments": 16
+    },
+    "filtered": {
+      "counts": {
+        "unique": {
+          "n": 132,
+          "right": 132,
+          "wrong": 0,
+          "review": 0
+        },
+        "cut": {
+          "n": 17,
+          "right": 0,
+          "wrong": 0,
+          "review": 17
+        },
+        "repeated": {
+          "n": 3,
+          "right": 0,
+          "wrong": 0,
+          "review": 3
+        },
+        "removed": {
+          "n": 21,
+          "right": 0,
+          "wrong": 0,
+          "review": 21
+        }
+      },
+      "maxErrorMs": 0,
+      "segments": 16
+    },
+    "unrelated": {
+      "counts": {
+        "unrelated": {
+          "n": 173,
+          "right": 0,
+          "wrong": 0,
+          "review": 173
+        }
+      },
+      "maxErrorMs": null,
+      "segments": 0
+    }
+  },
+  "other": {
+    "compared": 86,
+    "unchanged": 0,
+    "bestSingleOffset": 15,
+    "lossless": {
+      "counts": {
+        "unique": {
+          "n": 86,
+          "right": 82,
+          "wrong": 0,
+          "review": 4
+        },
+        "cut": {
+          "n": 17,
+          "right": 0,
+          "wrong": 0,
+          "review": 17
+        },
+        "repeated": {
+          "n": 7,
+          "right": 0,
+          "wrong": 0,
+          "review": 7
+        },
+        "removed": {
+          "n": 7,
+          "right": 0,
+          "wrong": 0,
+          "review": 7
+        }
+      },
+      "maxErrorMs": 0,
+      "segments": 18
+    },
+    "mp3": {
+      "counts": {
+        "unique": {
+          "n": 86,
+          "right": 82,
+          "wrong": 0,
+          "review": 4
+        },
+        "cut": {
+          "n": 17,
+          "right": 0,
+          "wrong": 0,
+          "review": 17
+        },
+        "repeated": {
+          "n": 7,
+          "right": 0,
+          "wrong": 0,
+          "review": 7
+        },
+        "removed": {
+          "n": 7,
+          "right": 0,
+          "wrong": 0,
+          "review": 7
+        }
+      },
+      "maxErrorMs": 0,
+      "segments": 18
+    },
+    "filtered": {
+      "counts": {
+        "unique": {
+          "n": 86,
+          "right": 81,
+          "wrong": 0,
+          "review": 5
+        },
+        "cut": {
+          "n": 17,
+          "right": 0,
+          "wrong": 0,
+          "review": 17
+        },
+        "repeated": {
+          "n": 7,
+          "right": 0,
+          "wrong": 0,
+          "review": 7
+        },
+        "removed": {
+          "n": 7,
+          "right": 0,
+          "wrong": 0,
+          "review": 7
+        }
+      },
+      "maxErrorMs": 0,
+      "segments": 18
+    },
+    "unrelated": {
+      "counts": {
+        "unrelated": {
+          "n": 117,
+          "right": 0,
+          "wrong": 0,
+          "review": 117
+        }
+      },
+      "maxErrorMs": null,
+      "segments": 0
+    }
+  }
+}

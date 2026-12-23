@@ -1,0 +1,67 @@
+{
+  "shuffle": {
+    "samples": 60,
+    "placed": 60,
+    "review": 0,
+    "offByOver40ms": 0
+  },
+  "onePercentFaster": {
+    "samples": 60,
+    "placed": 0,
+    "review": 60,
+    "offByOver40ms": 0
+  },
+  "addedVoice": {
+    "1": {
+      "samples": 60,
+      "placed": 15,
+      "review": 45,
+      "offByOver40ms": 0
+    },
+    "0.05": {
+      "samples": 60,
+      "placed": 56,
+      "review": 4,
+      "offByOver40ms": 0
+    },
+    "0.18": {
+      "samples": 60,
+      "placed": 44,
+      "review": 16,
+      "offByOver40ms": 0
+    },
+    "0.5": {
+      "samples": 60,
+      "placed": 25,
+      "review": 35,
+      "offByOver40ms": 0
+    }
+  },
+  "sameBedDifferentVoice": {
+    "1": {
+      "samples": 60,
+      "placed": 1,
+      "review": 59
+    },
+    "0.05": {
+      "samples": 60,
+      "placed": 48,
+      "review": 12
+    },
+    "0.18": {
+      "samples": 60,
+      "placed": 26,
+      "review": 34
+    },
+    "0.5": {
+      "samples": 60,
+      "placed": 4,
+      "review": 56
+    }
+  },
+  "differentPictureSameAudio": {
+    "samples": 60,
+    "placed": 60,
+    "review": 0
+  }
+}

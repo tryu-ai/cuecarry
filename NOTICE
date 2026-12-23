@@ -1,0 +1,20 @@
+CueCarry
+Copyright 2026 tryu-ai contributors
+Original code and example materials are provided under Apache-2.0.
+See LICENSE. The example is fictional. An original script was narrated
+with OpenAI Sound and edited into two cuts, with timed text in three languages.
+
+Mediabunny 1.66.8
+Copyright (c) 2026-present, Vanilagy and contributors
+Mozilla Public License, version 2.0. See vendor/LICENSE.MPL.
+
+vendor/mediabunny.min.mjs is the unmodified dist/bundles/mediabunny.min.mjs
+from the release below. index.html embeds that same module, gzip-compressed.
+Its source is available under the MPL-2.0 in the src directory of this archive
+https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz
+https://github.com/Vanilagy/mediabunny/tree/4a470008c6ec73c0ae614d7446e84374f78770ac
+SHA-256 of the uncompressed module
+e3792bdb58f6ea8de3d74a30b380057661a7621447a54df21090a0b3c8da8d8b
+
+No third-party benchmark recordings or FFmpeg binaries are distributed.
+See bench/README.md for the optional data sources and transformations.

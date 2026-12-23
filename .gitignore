@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+.venv/
+out/
+test-results/
+*.parquet
+*.pcm
+*.wav
+*.mp4
+*.mov
+*.m4a
+*.mkv
+*.zip
+*.mp3
+!example/before.mp3
+!example/after.mp3

@@ -1,0 +1,110 @@
+// Mapping decisions are intentionally independent of the wording or language.
+// A cue has one outcome. No rounding to the "closest" surviving sentence.
+export const AUTO = new Set(['kept', 'moved'])
+export const INCLUDED = new Set([...AUTO, 'set', 'added'])
+
+export function checkMap(map) {
+  const positive = ms => Number.isSafeInteger(ms) && ms > 0 && ms <= 864000000
+  if (map?.format !== 'cuecarry/1' || !positive(map.old) || !positive(map.next) ||
+      !Array.isArray(map.segments) || map.segments.length > 150000)
+    throw new Error('Invalid edit map')
+  for (const p of map.segments) {
+    if (!p || !positive(p.length) || !Number.isFinite(p.similarity) || p.similarity < 0 || p.similarity > 1)
+      throw new Error('Invalid edit span')
+    for (const k of ['old', 'next']) {
+      if (!Number.isSafeInteger(p[k]) || p[k] < 0 || p[k] + p.length > map[k])
+        throw new Error('Span outside recording')
+    }
+  }
+  return map
+}
+
+// Query from the recut into the older recording without decoding again.
+export function reverseMap(map) {
+  checkMap(map)
+  return {
+    format:map.format, old:map.next, next:map.old,
+    segments:map.segments.map(s=>({old:s.next,next:s.old,length:s.length,similarity:s.similarity}))
+  }
+}
+
+function intervals(rows, side) {
+  const byStart = rows.slice().sort((a,b) => a[side] - b[side])
+  let last = 0
+  const far = byStart.map(p => last = Math.max(last, p[side] + p.length))
+  return (start, end) => {
+    let i = 0, j = byStart.length
+    while (i < j) {
+      const m = (i + j) >>> 1
+      if (far[m] <= start) i = m + 1
+      else j = m
+    }
+    const found = []
+    for (; i < byStart.length && byStart[i][side] < end; i++) {
+      const p = byStart[i]
+      if (p[side] + p.length > start) found.push(p)
+    }
+    return found
+  }
+}
+
+export function translator(map) {
+  checkMap(map)
+  const ids = new Map(map.segments.map((seg, i) => [seg, i]))
+  const onOld = intervals(map.segments, 'old')
+  const onNew = intervals(map.segments, 'next')
+  const delta = p => p.next - p.old
+  const covers = (p, start, end) =>
+    (p.old <= start || (start === 0 && p.old <= 20)) &&
+    (p.old + p.length >= end || (end === map.old && p.old + p.length >= end - 20))
+  return function translate(cue) {
+    const {start, end} = cue
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start)
+      throw new Error('Invalid cue position')
+    const hold = (status, options = []) => ({status, start: null, end: null, options})
+    if (end > map.old || start >= map.old) return hold('outside')
+    const to = Math.max(end, start + 1)
+    const nearby = onOld(Math.max(start - 20, 0), to + 20)
+    if (!nearby.length) return hold('unmatched')
+    const candidates = []
+    for (const p of nearby) {
+      const t = start + delta(p), u = end + delta(p)
+      if (!covers(p,start,to) || t < 0 || u > map.next || t >= map.next) continue
+      if (candidates.some(c => Math.abs(c.start - t) < 22)) continue
+      candidates.push({start:t, end:u, segment:ids.get(p)})
+      if (candidates.length === 20) break
+    }
+    candidates.sort((a,b) => a.start - b.start)
+    if (!candidates.length) return hold('edge')
+    if (candidates.length > 1) return hold('multiple', candidates)
+    const hit = candidates[0], shift = hit.start - start
+    // A second plausible cut can start half way through a long cue.
+    // Check both directions: a duplicated line may also have been removed.
+    const competing = (p, side, a, b) => Math.abs(shift - delta(p)) >= 22 &&
+      Math.min(p[side] + p.length,b) - Math.max(p[side],a) > Math.min(85,(b-a)/4)
+    if (nearby.some(p => competing(p, 'old', start, to)) ||
+        onNew(hit.start, to + shift).some(p => competing(p, 'next', hit.start, to + shift)))
+      return hold('conflict', candidates)
+    return {...hit, status:shift === 0 ? 'kept' : 'moved', options:candidates}
+  }
+}
+
+export function allRows(map, cues) {
+  const translate = translator(map)
+  return cues.map((cue, index) => ({index, cue, ...translate(cue)}))
+}
+
+export function placed(rows) {
+  return rows.filter(r => INCLUDED.has(r.status)).sort((a,b) => a.start - b.start || a.index - b.index)
+}
+
+export function counts(rows) {
+  const result = {total: rows.length, ready: 0, review: 0, skipped: 0, statuses:{}}
+  for (const row of rows) {
+    if (INCLUDED.has(row.status)) result.ready++
+    else if (row.status==='skipped') result.skipped++
+    else result.review++
+    result.statuses[row.status] = (result.statuses[row.status] || 0) + 1
+  }
+  return result
+}
