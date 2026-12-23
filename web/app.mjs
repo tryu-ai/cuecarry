@@ -27,7 +27,7 @@ function guidance(about) {
     area.append(make('h3',head),make('p',para))
   }
   if(about){
-    part('CueCarry · 1.0',cn?'跟片，给剪辑师、译者和播客搭档。对照声音，把已确认的工作带到下一版。示例《十一个夏天》使用原创脚本，旁白由 OpenAI Sound 生成。':'Made for editors, translators and podcast teams. Eleven summers is an original script narrated using OpenAI Sound.')
+    part('CueCarry',cn?'跟片，给剪辑师、译者和播客搭档。对照声音，把已确认的工作带到下一版。示例《十一个夏天》使用原创脚本，旁白由 OpenAI Sound 生成。':'Made for editors, translators and podcast teams. Eleven summers is an original script narrated using OpenAI Sound.')
     part(cn?'哪些东西会留下':'Local session',cn?'网页不发起素材上传。关闭页面后，本次文件和调整不会留在这里。离线版只含工具和内置示例。导出包包含批注、字幕和时间信息，请按原素材的要求保管。':'The page does not send your media anywhere. Your local session ends when you close the page. The offline copy includes only the tool and the built-in demo. The ZIP includes your notes, subtitles and timestamps. Share it with care.')
     part(cn?'源码与许可':'Code & licenses',cn?'应用代码按 Apache 2.0 开源。解码时用到 Mediabunny 1.66.8 原版模块，采用 MPL 2.0。':'The application code uses Apache 2.0. Container decoding uses an unmodified copy of Mediabunny 1.66.8 under MPL 2.0.')
     area.append(make('p','Mediabunny · Copyright (c) 2026-present, Vanilagy and contributors'))
@@ -37,7 +37,8 @@ function guidance(about) {
     }
   }else{
     part(cn?'请别人听一句':'Ask someone to listen',cn?'在右侧点「请人听这句旧版原声」，写下问题。可以从字幕里再选几句，生成短片。对方只需按编号回复。在「回复归位」里核对后，点「带回跟片」就能对照新版。换设备或关掉页面前留好试听片原件。':'Pick a row, choose “Ask about this original line” and add a question. You can add more clips from the same file. Make the video and keep your own original copy. When a reply arrives, choose “Place replies”, check the times and bring the notes back here.')
-    part(cn?'听一下第六句':'Try line six',cn?'新版把“最后五秒”剪到了开头。点两次试听，听同一句从 17.55 秒移到 0.39 秒。再看「待确认」，旧版第三句没有跟过来。在「检查新增」里听结尾，有一句新台词。':'The line about the last five seconds moved from 17.55 s to 0.39 s. Play it in both edits. In Review, find the missing third line. Then open New audio? to hear a new ending.')
+    part(cn?'听一下第六句':'Try line six',cn?'按「听两版」。原来在 17.55 秒的这句话，现在成了开场白。换成西语字幕，仍然停在这一句。':'Choose “Hear both cuts”. The line at 17.55 seconds now opens the story. Switch to the Spanish track to see where the translation landed.')
+    part(cn?'三份字幕，一次决定':'Check translations together',cn?'在「待确认」里找到上周五那句。勾选另外两份字幕，看看译文，再决定放在哪里或一起跳过。只同步原本起止时间相同、还在等你确认的行。':'In Review, find the line about Friday. Tick the box to see the other translations. You can skip them together or give them the same timing. Each track keeps its own words.')
     part(cn?'放进自己的文件':'Bring two exports',cn?'选对照的旧版和新版，最好是同一段访谈的不同剪辑。多音轨文件建议先单独导出原声。两版需保留相同速度和部分相同原声。WAV、MP3 最稳。视频和其他格式依浏览器解码能力而定。常规读取每版最长 75 分钟，支持分段读取时最长 2 小时。长片建议用电脑。':'Choose the original and the recut with part of the same recorded sound at the same speed. Export the intended audio separately for multi-track files. Try WAV or MP3 first. Video support depends on the browser. Allow up to 75 minutes per cut or 2 hours with streaming. Use a computer for longer cuts.')
     part(cn?'找出这句话的上下文':'Find the original context',cn?'把完整访谈当作旧版，短片当作新版。只放这两份文件就能查时间。选“新版”，填入短片时间，再听旧版的上下文。仅在这两个文件之间检索。':'Use a full interview as Before and an excerpt as After. Select just these two files. Choose After and enter the moment in the excerpt, then hear the context in Before. Search is limited to these files.')
     part(cn?'可以同时放几种语言':'Bring every language',cn?'输入 UTF-8 编码的 SRT、VTT、时间加文字的 TXT、Audacity 标签或 CSV。TXT 每行一条。CSV 用 Start,End,Comment，结束列可省。时间为秒数或时分秒。带帧号的批注要选帧率。只输出时间和批注内容，作者等列不保留。':'Load UTF-8 SRT, WebVTT, Audacity labels, plain TXT notes or CSV. TXT takes one timestamp and note per line. In CSV use Start,End,Comment in seconds or clock time. End is optional. For frame numbers, set fps. Extra columns such as author are left out.')

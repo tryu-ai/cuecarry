@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { align, uncovered, RATE } from '../src/match.mjs'
-import { translator, allRows, counts, placed, checkMap } from '../src/carry.mjs'
+import { translator, allRows, counts, placed, checkMap, siblingIndex, openSiblings } from '../src/carry.mjs'
 
 const span=(old,next,length)=>({old,next,length,similarity:.95})
 const fixture=(...segments)=>({format:'cuecarry/1',old:20000,next:20000,segments})
@@ -97,4 +97,68 @@ test('Audio: duplicated material is held in both directions',()=>{
 test('Audio: different recordings with similar loudness do not match',()=>{
   const x=source(6,999),y=source(6,481)
   assert.equal(align(x,y).segments.length,0)
+})
+
+test('A sting inside two intact scenes follows the surrounding dialogue when the scenes trade places',()=>{
+  const s=source(1.4,87)
+  const a=concat(source(3,80),s,source(3,81))
+  const b=concat(source(3,82),s,source(3,83))
+  const x=concat(a,b),y=concat(b,a)
+  for (const [cut,unchanged] of [[align(x,x),true],[align(x,y),false],[align(y,x),false]]) {
+    const tr=translator(cut)
+    for(const start of [0,7400]){
+      const base=unchanged?start:7400-start
+      assert.equal(tr(cue(start+2750,start+4800)).start,base+2750)
+      assert.equal(tr(cue(start+3500)).start,base+3500)
+    }
+  }
+})
+test('A teaser or a removed use of the same sting still needs a decision',()=>{
+  const s=source(1.4,87)
+  const original=concat(source(3,80),s,source(3,81))
+  const extra=concat(source(2,83),s,source(2,82),original)
+  const from=translator(align(original,extra))
+  assert.equal(from(cue(3450,3900)).status,'multiple')
+  assert.equal(from(cue(2100,3999)).status,'conflict')
+  const back=translator(align(extra,original))
+  assert.equal(back(cue(8750)).status,'conflict')
+  assert.equal(back(cue(2450)).status,'conflict')
+})
+
+test('Caption edges within a step can be auditioned but never placed without a decision',()=>{
+  const map=fixture(span(1020,2020,2960))
+  const line=cue(1000,4000)
+  for (const kind of ['srt','vtt']) {
+    const row=allRows(map,[line],kind)[0]
+    assert.equal(row.status,'edge')
+    assert.equal(row.start,null)
+    assert.deepEqual(row.options,[{start:2000,end:5000,segment:0}])
+    assert.equal(placed([row]).length,0)
+    for (const x of [cue(999,4000),cue(1000,4001),cue(1000,1550)])
+      assert.equal(translator(map,kind)(x).options.length,0)
+  }
+  for(const kind of [undefined,'csv','labels','txt'])
+    assert.equal(translator(map,kind)(line).options.length,0)
+  const outside=fixture(span(1020,0,2960))
+  assert.equal(translator(outside,'vtt')(line).options.length,0)
+})
+
+test('Only unique original intervals link unresolved subtitles, regardless of row number',()=>{
+  const row=(a,b)=>({...cue(a,b),id:'',settings:''})
+  const track=(kind,cues)=>({kind,cues,rows:allRows(fixture(),cues,kind)})
+  const active=track('vtt',[row(0,1000),row(1000,2400)])
+  const sibling=track('srt',[row(1000,2400)])
+  const near=track('vtt',[row(1000,2401)])
+  const duplicate=track('srt',[row(1000,2400),row(1000,2400)])
+  const note=track('csv',[row(1000,2400)])
+  const list=[active,sibling,near,duplicate,note]
+  const peers=openSiblings(list,active,active.rows[1])
+  assert.equal(peers.length,1)
+  assert.equal(peers[0].before,sibling.rows[0])
+  assert.equal(siblingIndex(duplicate,active.cues[1]),-1)
+  assert.deepEqual(openSiblings(list,duplicate,duplicate.rows[1]),[])
+  for (const status of ['skipped','set']) {
+    sibling.rows[0].status=status
+    assert.deepEqual(openSiblings(list,active,active.rows[1]),[])
+  }
 })

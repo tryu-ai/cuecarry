@@ -101,6 +101,9 @@ canvas{display:block;width:100%;height:100%}
 .stage-foot{min-height:46px;border-top:1px solid #36504a;gap:15px;padding:9px 0}
 #now{font-size:14px;line-height:1.45;color:#dceae5;margin-right:auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #now strong{font:600 13px var(--mono);color:var(--orange);margin-right:12px}
+#hearPair{background:#dcf4df;color:#113b30;font-size:13px;gap:5px;border-radius:7px;padding:7px 10px;min-height:33px;flex:none}
+#hearPair svg{width:14px;height:14px}
+#hearPair:hover{background:#f9d48d;color:var(--night)}
 .dark-link{color:#c0e0d5;font-size:13px;min-height:30px}
 #splash{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;z-index:4;background:var(--night)}
 .spinner{border-radius:50%;width:24px;height:24px;border:3px solid #ffffff38;border-top-color:#abffdc;animation:spin .9s linear infinite}
@@ -176,6 +179,13 @@ h3{font-size:16px;letter-spacing:-.2px}
 .inspector details{border-top:1px solid var(--hair);margin-top:14px;font-size:13px}
 .inspector details[open] summary{margin-bottom:8px}
 .inspector textarea{font-size:14px;resize:vertical}
+.groupEdit{margin-top:12px;border-radius:8px;background:var(--paper);font-size:13px}
+.groupEdit label{display:flex;align-items:baseline;gap:9px;padding:10px 11px;cursor:pointer}
+.groupEdit input{margin:0;padding:0;accent-color:var(--green);flex:0 0 15px;width:15px;height:15px;align-self:flex-start;margin-top:2px}
+.groupEdit ul{padding:0 11px 10px;margin:0;list-style:none;max-height:175px;overflow:auto;overflow-wrap:anywhere}
+.groupEdit li{border-top:1px solid var(--thin);padding:7px 0}
+.groupEdit li:last-child{padding-bottom:0}
+.groupEdit b{display:block;font-weight:600;color:var(--green);margin-bottom:2px}
 .options{display:grid;gap:6px;margin-top:10px}
 .options button{min-height:32px;font-size:13px}
 .options button:first-child{flex:1}
@@ -273,7 +283,10 @@ progress{accent-color:var(--green);width:100%;height:8px;margin:16px 0 0}
  .stamps output{font-size:10px;min-height:15px;letter-spacing:-.05em}
  .stamps small{display:none}
  .stage-foot{gap:8px;min-height:41px}
+ #hearPair{font-size:12px;padding-inline:7px}
  #now,#now strong{font-size:12px}
+ #now{white-space:normal;overflow-wrap:anywhere;max-height:4.35em;min-width:0}
+ #now strong{display:block}
  #now strong{margin-right:8px}
  .track-choice,.exports{width:100%;flex-wrap:nowrap}
  #tracks{max-width:none;width:68%;flex:1}
@@ -373,6 +386,12 @@ progress{accent-color:var(--green);width:100%;height:8px;margin:16px 0 0}
  #listening .dlg-top strong{font-size:13px}
  #deskListen{padding:6px 0}
 }
+
+@media (max-width:380px) {
+  .stage-foot{flex-wrap:wrap;gap:6px 12px}
+  #now{flex:0 0 100%;min-height:35px;max-height:4.5em}
+  #hearPair{width:100%}
+}
 </style>
 </head><body>
 <noscript>Use a browser with JavaScript enabled or open the <a href="https://github.com/tryu-ai/cuecarry">command line instructions</a>.</noscript>
@@ -429,7 +448,9 @@ progress{accent-color:var(--green);width:100%;height:8px;margin:16px 0 0}
       <figure><video id="newMedia" playsinline preload="metadata"></video><figcaption data-t="after"></figcaption></figure>
     </div>
     <div class="stage-foot"><p id="now" aria-live="off"></p>
-      <button id="picture" class="dark-link" hidden></button><button id="stop" class="dark-link" hidden data-t="stop"></button>
+      <button id="picture" class="dark-link" hidden></button>
+      <button id="hearPair" hidden><svg><use href="#play"/></svg><span></span></button>
+      <button id="stop" class="dark-link" hidden data-t="stop"></button>
     </div>
     <div id="splash"><span class="spinner"></span><span data-t="building"></span></div>
   </div>
@@ -747,6 +768,31 @@ function mergeSpans(spans) {
   return merged.sort((a,b) => a.first - b.first || a.shift - b.shift)
 }
 
+// A sound reused inside two intact scenes can connect the wrong scenes.
+// Drop that cross-link only when BOTH occurrences already have matching
+// audio that includes a full second of additional context on at least one
+// flank. A new copy or a deleted original lacks it on one timeline.
+function inContext(segments) {
+  if (segments.length < 2) return segments
+  function surrounded(side) {
+    const sorted = segments.slice().sort((a,b) => a[side] - b[side] || b.length - a.length)
+    const inside = new Set()
+    let i = 0, earlierEnd = 0, far = 0
+    for (const span of sorted) {
+      while (i < sorted.length && sorted[i][side] <= span[side] - 1000) {
+        const left = sorted[i++]
+        earlierEnd = Math.max(earlierEnd, left[side] + left.length)
+      }
+      const end = span[side] + span.length
+      if (earlierEnd >= end || far >= end + 1000) inside.add(span)
+      far = Math.max(far, end)
+    }
+    return inside
+  }
+  const before = surrounded('old'), after = surrounded('next')
+  return segments.filter(p => !before.has(p) || !after.has(p))
+}
+
 function uncovered(map, side, minGap = 850) {
   const clips = map.segments.map(s => [s[side], s[side] + s.length]).sort((a, b) => a[0] - b[0])
   const out = []
@@ -778,7 +824,7 @@ function align(x, y, tick = () => {}) {
     similarity: Math.round(1000 * p.score) / 1000
   }))
   tick(1)
-  return {format: 'cuecarry/1', old: ms(x.length), next: ms(y.length), segments}
+  return {format: 'cuecarry/1', old: ms(x.length), next: ms(y.length), segments: inContext(segments)}
 }
 
 self.onmessage = ({data}) => {
@@ -1023,6 +1069,31 @@ function mergeSpans(spans) {
   return merged.sort((a,b) => a.first - b.first || a.shift - b.shift)
 }
 
+// A sound reused inside two intact scenes can connect the wrong scenes.
+// Drop that cross-link only when BOTH occurrences already have matching
+// audio that includes a full second of additional context on at least one
+// flank. A new copy or a deleted original lacks it on one timeline.
+function inContext(segments) {
+  if (segments.length < 2) return segments
+  function surrounded(side) {
+    const sorted = segments.slice().sort((a,b) => a[side] - b[side] || b.length - a.length)
+    const inside = new Set()
+    let i = 0, earlierEnd = 0, far = 0
+    for (const span of sorted) {
+      while (i < sorted.length && sorted[i][side] <= span[side] - 1000) {
+        const left = sorted[i++]
+        earlierEnd = Math.max(earlierEnd, left[side] + left.length)
+      }
+      const end = span[side] + span.length
+      if (earlierEnd >= end || far >= end + 1000) inside.add(span)
+      far = Math.max(far, end)
+    }
+    return inside
+  }
+  const before = surrounded('old'), after = surrounded('next')
+  return segments.filter(p => !before.has(p) || !after.has(p))
+}
+
 function uncovered(map, side, minGap = 850) {
   const clips = map.segments.map(s => [s[side], s[side] + s.length]).sort((a, b) => a[0] - b[0])
   const out = []
@@ -1054,7 +1125,7 @@ function align(x, y, tick = () => {}) {
     similarity: Math.round(1000 * p.score) / 1000
   }))
   tick(1)
-  return {format: 'cuecarry/1', old: ms(x.length), next: ms(y.length), segments}
+  return {format: 'cuecarry/1', old: ms(x.length), next: ms(y.length), segments: inContext(segments)}
 }
 
 ;
@@ -1108,8 +1179,9 @@ function intervals(rows, side) {
   }
 }
 
-function translator(map) {
+function translator(map, kind = '') {
   checkMap(map)
+  const captions = kind === 'vtt' || kind === 'srt'
   const ids = new Map(map.segments.map((seg, i) => [seg, i]))
   const onOld = intervals(map.segments, 'old')
   const onNew = intervals(map.segments, 'next')
@@ -1126,16 +1198,22 @@ function translator(map) {
     const to = Math.max(end, start + 1)
     const nearby = onOld(Math.max(start - 20, 0), to + 20)
     if (!nearby.length) return hold('unmatched')
-    const candidates = []
+    const candidates = [], almost = []
     for (const p of nearby) {
       const t = start + delta(p), u = end + delta(p)
-      if (!covers(p,start,to) || t < 0 || u > map.next || t >= map.next) continue
-      if (candidates.some(c => Math.abs(c.start - t) < 22)) continue
-      candidates.push({start:t, end:u, segment:ids.get(p)})
+      if (t < 0 || u > map.next || t >= map.next) continue
+      // A 20 ms analysis step can stop just short of a caption boundary.
+      // Offer the whole line to play. It still needs an explicit choice.
+      const full = covers(p, start, to)
+      if (!full && (!captions || end-start < 1000 ||
+          p.old > start+20 || p.old+p.length < end-20)) continue
+      const list = full ? candidates : almost
+      if (list.length >= 20 || list.some(c => Math.abs(c.start - t) < 22)) continue
+      list.push({start:t, end:u, segment:ids.get(p)})
       if (candidates.length === 20) break
     }
     candidates.sort((a,b) => a.start - b.start)
-    if (!candidates.length) return hold('edge')
+    if (!candidates.length) return hold('edge', almost.sort((a,b) => a.start - b.start))
     if (candidates.length > 1) return hold('multiple', candidates)
     const hit = candidates[0], shift = hit.start - start
     // A second plausible cut can start half way through a long cue.
@@ -1149,8 +1227,8 @@ function translator(map) {
   }
 }
 
-function allRows(map, cues) {
-  const translate = translator(map)
+function allRows(map, cues, kind) {
+  const translate = translator(map, kind)
   return cues.map((cue, index) => ({index, cue, ...translate(cue)}))
 }
 
@@ -1167,6 +1245,34 @@ function counts(rows) {
     result.statuses[row.status] = (result.statuses[row.status] || 0) + 1
   }
   return result
+}
+
+// Translations can have different cue counts. Only an exact, unambiguous
+// interval on the original timeline identifies a companion subtitle.
+function siblingIndex(track, cue) {
+  if (!cue || (track?.kind !== 'srt' && track?.kind !== 'vtt')) return -1
+  let at = -1
+  for (let i = 0; i < track.cues.length; i++) {
+    const candidate = track.cues[i]
+    if (candidate.start !== cue.start || candidate.end !== cue.end) continue
+    if (at !== -1) return -1
+    at = i
+  }
+  return at
+}
+
+function openSiblings(tracks, active, row) {
+  if (!row || INCLUDED.has(row.status) || row.status === 'skipped' ||
+      siblingIndex(active, row.cue) !== row.index) return []
+  const siblings = []
+  for (const track of tracks) {
+    if (track === active) continue
+    const index = siblingIndex(track, row.cue)
+    if (index < 0) continue
+    const before = track.rows[index]
+    if (before.status === row.status) siblings.push({track, before})
+  }
+  return siblings
 }
 
 ;
@@ -1475,12 +1581,13 @@ const words={
  repliesReady:['Added {0} replies on a new track. Listen to both edits.','已把 {0} 条回复单放在一轨，可对照两版试听。'],
  private:['Files stay on this device','文件留在本机'],
  how:['Quick guide','怎么用'],offline:['Save offline','离线版'],
- title:['Your notes, on the new cut.','片子改了，批注跟着走。'],
- lead:['Match the sound of two edits to move subtitles and timecoded feedback.','对比新旧两版的原声，把校过的字幕和修改意见移到新位置。'],
+ title:['Move subtitles to a new cut','片子重剪了，字幕接着用'],
+ lead:['Load both edits. CueCarry uses the audio to place captions and timestamped notes.','导入新旧两版，按原声找回字幕和批注对应的片段。'],
  load:['Use my files','选自己的文件'],building:['Listening for shared audio…','正在对照两版声音…'],
  selected:['Selected','当前片段'],sameAudio:['Matching audio','相同原声'],noAudioMatch:['No match','没有对上'],
  before:['Before','旧版'],after:['After','新版'],cue:['Text','内容'],stop:['Stop','停止'],
  pause:['Pause','暂停'],opening:['Opening {0}…','读取{0}…'],seek:['Seek in {0}','在{0}中定位'],
+ both:['Hear both cuts','听两版'],bothTitle:['Play the line in context, first in the original cut and then in the new one','连着相邻的台词一起听，先听旧版，再听新版'],
  nearCut:['The clock lands close to a cut. Try a point within the sentence.','这里靠近剪口，换到一句话中间试试。'],
  missedTime:['No match at this point. Check for an edit or a different recording.','这一处没有对上，可能已剪掉或换过录音。'],
  contextTitle:['Where was that line cut from?','原话的前后，还说了什么？'],
@@ -1500,7 +1607,7 @@ const words={
  append:['Add track','追加文件'],pack:['Export all','全部导出'],saveTrack:['Save {0}','保存 {0}'],
  sample:['Demo','示例'],movie:['Eleven summers','十一个夏天'],unit:['Local','本地'],
  map:['Shared audio across two edits. Select a row to follow its path.','两版声音的对应关系。选一行查看去向。'],
- caution:['A shared soundtrack can hide different speech or shots. Listen and check the picture.','底乐没变，台词或镜头也可能换过。交片前请再看一遍。'],
+ caution:['For edits with music under the dialogue, try a voice-only export.','配乐盖过人声时，可改用两版的对白音轨。'],
  code:['Source','源码'],credits:['About','关于'],close:['Close','关闭'],cancel:['Cancel','取消'],
  first:['Original cut','旧版音视频'],second:['Revised cut','新版音视频'],third:['Old subtitles or notes','旧版字幕或批注'],
  sameSound:['Use two files with some of the same recording, at the same speed. Add just the pair to look up a time. Video support varies.','两版要保留一部分相同原声，语速不变。只放两份音视频就能查时间。视频读不出时，可改用音轨。'],
@@ -1537,9 +1644,14 @@ const words={
  skipped:['Skipped','已跳过'],set:['Edited','已调整'],added:['New cue','新条目'],uncovered:['Check new audio','与原声未对上'],
  reasonUnmatched:['The line may be cut, re-recorded or too quiet. It stays in the review sheet.','这句可能被剪掉、重录或声音过轻。原文保留在复核表。'],
  reasonOutside:['This time falls outside the original recording. Check the file and its time origin.','时间超出旧版，请核对文件和起始时间码。'],
+ shortEdge:['The match falls up to 20 ms short. Listen for a clipped word.','剪口处差了 20 毫秒以内。听听这句全不全。'],
  reasonEdge:['No single match covers the full line. Listen at the edit and set its timing.','没有一段能覆盖整句。请听剪口，再决定是否保留。'],
  reasonConflict:['Some of this sound has another match. Check before placing it.','其中一部分声音还在别处出现，请确认要放的位置。'],
  reasonMultiple:['Hear the alternatives, then choose a position.','这句话出现了多次。听一听，再选位置。'],
+ linkOne:['Also move or skip this line in one more track','这句改时间或跳过时，另一份字幕也跟着改'],
+ linkMany:['Also move or skip this line in {0} more tracks','这句改时间或跳过时，另 {0} 份字幕也跟着改'],
+ linked:['Updated {0} tracks.','已更新 {0} 份字幕。'],
+ resetAll:['Reset {0} tracks','还原 {0} 份字幕'],
  reasonSkipped:['Kept on the review sheet only.','只保留在复核表里。'],
  reasonGap:['This part has no reliable counterpart. It may contain new words, a pause, or different sound.','这段没能对上，可能有新台词、静音或换过配音。'],
  overlaps:['Overlaps another line in this track.','和同一份文件中的其他行重叠。'],
@@ -2000,11 +2112,58 @@ function redraw(){
 }
 function activateTrack(n) {
   stopAudio()
-  seeking=false;trackNo=n;filter='all';idx=0;page=0
+  const row = !seeking && filter!=='gaps' ? selected() : null
+  const sibling = row && row.status!=='added' && siblingIndex(current(), row.cue)===row.index
+    ? siblingIndex(data.tracks[n], row.cue) : -1
+  seeking=false;trackNo=n;filter='all';idx=Math.max(0,sibling);page=0
   el('searchBox').value=''
   syncSelection();redraw()
+  if (sibling >= 0) {
+    const list=el('lines'), selectedLine=list.querySelector('[aria-current=true]')
+    if (selectedLine) list.scrollTop=selectedLine.getBoundingClientRect().top-list.getBoundingClientRect().top+list.scrollTop-list.clientHeight/2
+  }
+}
+
+// A later edit detaches that row. Resetting its former group must not
+// overwrite the newer decision.
+const groupedEdits = new WeakMap()
+function liveGroup(row) {
+  return (groupedEdits.get(row)||[]).filter(x => x.track.rows[x.before.index]===x.after)
+}
+function together(row,updated) {
+  if (!el('syncTiming')?.checked || !['skipped','set'].includes(updated?.status)) return 1
+  const peers = openSiblings(data.tracks, current(), row)
+  if (!peers.length) return 1
+  const group = [{track:current(),before:row,after:updated}]
+  for (const {track,before} of peers) {
+    const after={...before,start:updated.start,end:updated.end,status:updated.status}
+    track.rows[before.index]=after
+    group.push({track,before,after})
+  }
+  for (const {after} of group) groupedEdits.set(after, group)
+  return group.length
+}
+function sharedControl(r){
+  const peers=openSiblings(data.tracks,current(),r)
+  if(!peers.length) return null
+  const box=make('div','','groupEdit')
+  const label=make('label'), check=make('input')
+  const list=make('ul')
+  check.type='checkbox';check.id='syncTiming'
+  list.id='syncPreview';list.hidden=true
+  check.setAttribute('aria-controls',list.id)
+  check.onchange=()=>{list.hidden=!check.checked}
+  label.append(check,make('span',t(peers.length===1?'linkOne':'linkMany',peers.length)))
+  for(const {track,before} of peers) {
+    const item=make('li')
+    item.append(make('b',track.name),make('span',before.cue.text))
+    list.append(item)
+  }
+  box.append(label,list)
+  return box
 }
 function changeRow(r,updated) {
+  const howMany=together(r,updated)
   const rows=current().rows
   const prev=filtered().findIndex(x=>x.index===r.index)
   if(updated) rows[r.index]=updated
@@ -2018,7 +2177,7 @@ function changeRow(r,updated) {
     idx=Math.max(0,Math.min(rows.length-1,r.index))
   } else idx=list[Math.min(list.length-1,Math.max(0,prev))].index
   stopAudio();syncSelection();redraw()
-  toast(t('saved'))
+  toast(howMany>1?t('linked',howMany):t('saved'))
 }
 function timeField(label,value) {
   const l=make('label')
@@ -2097,9 +2256,13 @@ function inspectRow(){
   if(!gap&&!custom)listen.append(btn(t('played',t('before')),'line',()=>playRegion(0,r.cue.start,r.cue.end),'play'))
   if(r.start!==null)listen.append(btn(t('played',t('after')),'line',()=>playRegion(1,r.start,r.end),'play'))
   aside.append(top,word,stamp,listen)
-  const reason={unmatched:'reasonUnmatched',multiple:'reasonMultiple',outside:'reasonOutside',conflict:'reasonConflict',edge:'reasonEdge',skipped:'reasonSkipped',uncovered:'reasonGap'}[r.status]
+  const reason=r.status==='edge' && r.options.length?'shortEdge':{unmatched:'reasonUnmatched',multiple:'reasonMultiple',outside:'reasonOutside',conflict:'reasonConflict',edge:'reasonEdge',skipped:'reasonSkipped',uncovered:'reasonGap'}[r.status]
   if(reason)aside.append(make('p',t(reason),'note'))
-  if(['multiple','conflict'].includes(r.status)){
+  if (alert && !gap) {
+    const control = sharedControl(r)
+    if (control) aside.append(control)
+  }
+  if(['multiple','conflict','edge'].includes(r.status) && r.options.length){
     const list=make('div','','options')
     for(const o of r.options){
       const row=make('div','','line-nav')
@@ -2114,9 +2277,14 @@ function inspectRow(){
   if(!gap){
     const controls=make('div','','edit-actions')
     if(!skip&&!custom)controls.append(btn(t('remove'),'line',()=>changeRow(r,{...r,start:null,end:null,status:'skipped'})))
-    if(skip||r.status==='set'||custom)controls.append(btn(t(custom?'delete':'undo'),'line',()=>{
+    const group=liveGroup(r)
+    if(skip||r.status==='set'||custom)controls.append(btn(group.length>1?t('resetAll',group.length):t(custom?'delete':'undo'),'line',()=>{
+      if (group.length>1) {
+        for (const {track,before} of group) track.rows[before.index]=before
+        changeRow(r,current().rows[r.index]);toast(t('linked',group.length));return
+      }
       const cue=current().cues[r.index]
-      if(cue)changeRow(r,{index:r.index,cue,...translator(data.map)(cue)})
+      if(cue)changeRow(r,{index:r.index,cue,...translator(data.map,current().kind)(cue)})
       else changeRow(r,null)
     }))
     if(!waiting(r)&&current().rows.some(waiting))controls.append(btn(t('reviewNext'),'quiet',()=>applyFilter('review')))
@@ -2131,7 +2299,7 @@ function inspectRow(){
 
 function initTracks(tracks,map) {
   for(const tr of tracks){
-    tr.rows=allRows(map,tr.cues)
+    tr.rows=allRows(map,tr.cues,tr.kind)
   }
 }
 el('tracks').onchange=e=>activateTrack(+e.target.value)
@@ -2164,7 +2332,7 @@ const sliders = [el('seekOld'),el('seekNext')]
 const circles = [el('playOld'),el('playNext')]
 const stamps = [el('posOld'),el('posNext')]
 const cursors = document.querySelectorAll('.cursor')
-let positions=[0,0],activeSide=-1,stopAt=Infinity,raf=0,session=0
+let positions=[0,0],activeSide=-1,stopAt=Infinity,raf=0,session=0,comparison=null
 const times = side => side===0?data.map.old:data.map.next
 const titleFor = i => t(i?'after':'before')
 function indicator(i,ms){
@@ -2195,7 +2363,7 @@ function currentTime(){
   const player=media[activeSide]
   const at=player.currentTime*1000
   indicator(activeSide,at)
-  if(at>=stopAt||player.ended){stopAudio();return}
+  if(at>=stopAt||player.ended){finishRegion();return}
   describePlaying(activeSide,at)
   raf=requestAnimationFrame(currentTime)
 }
@@ -2206,20 +2374,41 @@ function playerState(){
     circles[i].querySelector('use').setAttribute('href',on?'#pause':'#play')
     sliders[i].setAttribute('aria-label',t('seek',titleFor(i)))
   }
-  el('stop').hidden=activeSide===-1
+  compareState()
+}
+function compareState() {
+  const pair=el('hearPair'),row=selected()
+  pair.hidden = !comparison && (activeSide!==-1 || seeking || !row ||
+    row.start===null || row.status==='uncovered' || row.status==='added')
+  el('stop').hidden=activeSide===-1 || !!comparison
+  if(pair.hidden)return
+  pair.title=t(comparison?'stop':'bothTitle')
+  pair.querySelector('span').textContent=t(comparison?'stop':'both')
+  pair.querySelector('use').setAttribute('href',comparison?'#pause':'#play')
+}
+function finishRegion(){
+  if(comparison?.after) {
+    const [a,b]=comparison.after
+    playRegion(1,a,b,{after:null})
+  } else stopAudio()
 }
 function stopAudio(){
-  session++;activeSide=-1;stopAt=Infinity;lastPlayed=''
+  const restore=!!comparison
+  session++;activeSide=-1;stopAt=Infinity;lastPlayed='';comparison=null
   for(const p of media) p.pause()
   cancelAnimationFrame(raf)
   playerState()
-  if(data) describe()
+  if(data) {
+    if(restore)selectedTime(selected())
+    describe()
+  }
 }
-async function playRegion(i,start=null,end=null){
+async function playRegion(i,start=null,end=null,pair=null){
   if(!data) return
   if(activeSide===i && start===null){stopAudio();return}
   stopAudio()
   const run=session
+  comparison=pair
   const src=media[i]
   if(start!==null){
     const point=start===end
@@ -2264,7 +2453,7 @@ el('stop').onclick=stopAudio
 for(const i of [0,1]){
   const s=sliders[i],p=media[i]
   circles[i].onclick=()=>playRegion(i)
-  p.onended=()=>{if(activeSide===i)stopAudio()}
+  p.onended=()=>{if(activeSide===i && p.ended)finishRegion()}
   p.onloadedmetadata=()=>{if(data&&activeSide!==i)timeTo(i,positions[i])}
   s.oninput=()=>{if(!data)return;stopAudio();timeTo(i,+s.value)}
   s.onchange=()=>{if(data)playRegion(i)}
@@ -2280,6 +2469,7 @@ for(const i of [0,1]){
   s.onpointerleave=()=>{document.querySelector('.float-time').hidden=true}
 }
 function describe(){
+  compareState()
   const r=selected()
   const box=el('now')
   if(!data||!r){box.textContent=t('listenNext');return}
@@ -2318,6 +2508,36 @@ function playbackText(){
     placed(tr?.rows||[]).map(r=>({...r,text:r.cue.text}))
   ]
 }
+
+// Include a neighbouring line so a moved quote sounds different. Use the
+// previous line when possible, or the next line when it became the opener.
+function withNeighbour(i,start,end){
+  const list=lists[i]
+  if(start===end)return [Math.max(0,start-1900),Math.min(times(i),end+2200)]
+  let prev=null,next=null
+  for(const line of list) {
+    if(line.start===line.end)continue
+    if(line.end<=start && line.end>=start-1200 && line.start>=start-5000) prev=line
+    if(line.start>=end) {
+      if(line.start<=end+1200 && line.end<=end+5000)next=line
+      break
+    }
+  }
+  if(prev)return [prev.start,end]
+  if(next)return [start<600?0:start,next.end]
+  return [Math.max(0,start-1200),Math.min(times(i),end+1200)]
+}
+el('hearPair').onclick=()=>{
+  if(comparison){stopAudio();return}
+  const r=selected()
+  if(!data || seeking || r?.start==null || r.status==='added' || r.status==='uncovered')return
+  const before=withNeighbour(0,r.cue.start,r.cue.end)
+  const after=withNeighbour(1,r.start,r.end)
+  playRegion(0,...before,{after})
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && activeSide!==-1 && Number.isFinite(stopAt))stopAudio()
+})
 
 ;
 // Single time lookup is read-only. It never edits a cue or resolves a repeat.
@@ -2524,7 +2744,7 @@ function guidance(about) {
     area.append(make('h3',head),make('p',para))
   }
   if(about){
-    part('CueCarry · 1.0',cn?'跟片，给剪辑师、译者和播客搭档。对照声音，把已确认的工作带到下一版。示例《十一个夏天》使用原创脚本，旁白由 OpenAI Sound 生成。':'Made for editors, translators and podcast teams. Eleven summers is an original script narrated using OpenAI Sound.')
+    part('CueCarry',cn?'跟片，给剪辑师、译者和播客搭档。对照声音，把已确认的工作带到下一版。示例《十一个夏天》使用原创脚本，旁白由 OpenAI Sound 生成。':'Made for editors, translators and podcast teams. Eleven summers is an original script narrated using OpenAI Sound.')
     part(cn?'哪些东西会留下':'Local session',cn?'网页不发起素材上传。关闭页面后，本次文件和调整不会留在这里。离线版只含工具和内置示例。导出包包含批注、字幕和时间信息，请按原素材的要求保管。':'The page does not send your media anywhere. Your local session ends when you close the page. The offline copy includes only the tool and the built-in demo. The ZIP includes your notes, subtitles and timestamps. Share it with care.')
     part(cn?'源码与许可':'Code & licenses',cn?'应用代码按 Apache 2.0 开源。解码时用到 Mediabunny 1.66.8 原版模块，采用 MPL 2.0。':'The application code uses Apache 2.0. Container decoding uses an unmodified copy of Mediabunny 1.66.8 under MPL 2.0.')
     area.append(make('p','Mediabunny · Copyright (c) 2026-present, Vanilagy and contributors'))
@@ -2534,7 +2754,8 @@ function guidance(about) {
     }
   }else{
     part(cn?'请别人听一句':'Ask someone to listen',cn?'在右侧点「请人听这句旧版原声」，写下问题。可以从字幕里再选几句，生成短片。对方只需按编号回复。在「回复归位」里核对后，点「带回跟片」就能对照新版。换设备或关掉页面前留好试听片原件。':'Pick a row, choose “Ask about this original line” and add a question. You can add more clips from the same file. Make the video and keep your own original copy. When a reply arrives, choose “Place replies”, check the times and bring the notes back here.')
-    part(cn?'听一下第六句':'Try line six',cn?'新版把“最后五秒”剪到了开头。点两次试听，听同一句从 17.55 秒移到 0.39 秒。再看「待确认」，旧版第三句没有跟过来。在「检查新增」里听结尾，有一句新台词。':'The line about the last five seconds moved from 17.55 s to 0.39 s. Play it in both edits. In Review, find the missing third line. Then open New audio? to hear a new ending.')
+    part(cn?'听一下第六句':'Try line six',cn?'按「听两版」。原来在 17.55 秒的这句话，现在成了开场白。换成西语字幕，仍然停在这一句。':'Choose “Hear both cuts”. The line at 17.55 seconds now opens the story. Switch to the Spanish track to see where the translation landed.')
+    part(cn?'三份字幕，一次决定':'Check translations together',cn?'在「待确认」里找到上周五那句。勾选另外两份字幕，看看译文，再决定放在哪里或一起跳过。只同步原本起止时间相同、还在等你确认的行。':'In Review, find the line about Friday. Tick the box to see the other translations. You can skip them together or give them the same timing. Each track keeps its own words.')
     part(cn?'放进自己的文件':'Bring two exports',cn?'选对照的旧版和新版，最好是同一段访谈的不同剪辑。多音轨文件建议先单独导出原声。两版需保留相同速度和部分相同原声。WAV、MP3 最稳。视频和其他格式依浏览器解码能力而定。常规读取每版最长 75 分钟，支持分段读取时最长 2 小时。长片建议用电脑。':'Choose the original and the recut with part of the same recorded sound at the same speed. Export the intended audio separately for multi-track files. Try WAV or MP3 first. Video support depends on the browser. Allow up to 75 minutes per cut or 2 hours with streaming. Use a computer for longer cuts.')
     part(cn?'找出这句话的上下文':'Find the original context',cn?'把完整访谈当作旧版，短片当作新版。只放这两份文件就能查时间。选“新版”，填入短片时间，再听旧版的上下文。仅在这两个文件之间检索。':'Use a full interview as Before and an excerpt as After. Select just these two files. Choose After and enter the moment in the excerpt, then hear the context in Before. Search is limited to these files.')
     part(cn?'可以同时放几种语言':'Bring every language',cn?'输入 UTF-8 编码的 SRT、VTT、时间加文字的 TXT、Audacity 标签或 CSV。TXT 每行一条。CSV 用 Start,End,Comment，结束列可省。时间为秒数或时分秒。带帧号的批注要选帧率。只输出时间和批注内容，作者等列不保留。':'Load UTF-8 SRT, WebVTT, Audacity labels, plain TXT notes or CSV. TXT takes one timestamp and note per line. In CSV use Start,End,Comment in seconds or clock time. End is optional. For frame numbers, set fps. Extra columns such as author are left out.')

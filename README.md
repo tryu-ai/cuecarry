@@ -4,17 +4,19 @@
 
 [Open the editor](https://tryu-ai.github.io/cuecarry/#en) · [Find the original quote](https://tryu-ai.github.io/cuecarry/#en-quote) · [Ask a guest](https://tryu-ai.github.io/cuecarry/listen/#en) · [中文说明](README.zh.md) · [How it was tested](bench/README.md)
 
-The client says “open with the line at 00:18.” You already did. Where did the other notes land?
+The translations are finished. Then the producer moves a line from the middle of the episode to the cold open.
 
-In the sample, **00:18 becomes 00:00.840**. One line is gone, two more swap places, and there's an extra sentence at the end. Both files are exactly the same length. A single time shift can only fix part of the file.
+Give CueCarry both exports and the old subtitles. It finds the same takes in the new edit and uses those times for each language. Everything runs on your device.
 
-[![The highlighted line near the end of the first cut becomes the opening line in the second](example/editor.png)](https://tryu-ai.github.io/cuecarry/#en)
+[![The highlighted line at 17.55 seconds moves to the opening](example/editor.png)](https://tryu-ai.github.io/cuecarry/#en)
 
-## Try it in a minute
+## Hear the edit
 
-1. In the [demo](https://tryu-ai.github.io/cuecarry/#en), play **Before** and **After** on line six. “I almost cut the last five seconds” is now the first thing you hear.
-2. Switch to `notes.txt`. Choose **Notes on video** to see the editor's comments as a temporary SRT track. Turn it off before final delivery.
-3. Open **Review** to hear what got left behind. **New audio?** flags stretches of the recut worth checking for extra dialogue. Edit, skip or add a line, then export the drafts and review sheets together.
+[Press **Hear both cuts**](https://tryu-ai.github.io/cuecarry/#en). In the first version, you hear about swimming in shoes. In the second, the story opens with “I almost cut the last five seconds.” The line moved from **00:17.550 to 00:00.390**.
+
+Switch to `beach.es.vtt`. The Spanish line is already selected. Open **Review** to find the line about Friday that was cut. Tick the box to see the other two translations. **Skip** leaves it out of all three drafts. You can reset the group from any of those tracks.
+
+A guest sent comments on the earlier edit? Choose `notes.txt`. The note at **00:18** now lands at **00:00.840**. Use **Notes on video** to put comments on a temporary SRT track.
 
 For a clip and a full interview, open [Find time](https://tryu-ai.github.io/cuecarry/#en-quote). Use the full recording as Before and the clip as After. Enter a moment in either file. **Hear context** plays the surrounding seconds in the other recording. No captions needed.
 

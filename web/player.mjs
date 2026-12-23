@@ -3,7 +3,7 @@ const sliders = [el('seekOld'),el('seekNext')]
 const circles = [el('playOld'),el('playNext')]
 const stamps = [el('posOld'),el('posNext')]
 const cursors = document.querySelectorAll('.cursor')
-let positions=[0,0],activeSide=-1,stopAt=Infinity,raf=0,session=0
+let positions=[0,0],activeSide=-1,stopAt=Infinity,raf=0,session=0,comparison=null
 const times = side => side===0?data.map.old:data.map.next
 const titleFor = i => t(i?'after':'before')
 function indicator(i,ms){
@@ -34,7 +34,7 @@ function currentTime(){
   const player=media[activeSide]
   const at=player.currentTime*1000
   indicator(activeSide,at)
-  if(at>=stopAt||player.ended){stopAudio();return}
+  if(at>=stopAt||player.ended){finishRegion();return}
   describePlaying(activeSide,at)
   raf=requestAnimationFrame(currentTime)
 }
@@ -45,20 +45,41 @@ function playerState(){
     circles[i].querySelector('use').setAttribute('href',on?'#pause':'#play')
     sliders[i].setAttribute('aria-label',t('seek',titleFor(i)))
   }
-  el('stop').hidden=activeSide===-1
+  compareState()
+}
+function compareState() {
+  const pair=el('hearPair'),row=selected()
+  pair.hidden = !comparison && (activeSide!==-1 || seeking || !row ||
+    row.start===null || row.status==='uncovered' || row.status==='added')
+  el('stop').hidden=activeSide===-1 || !!comparison
+  if(pair.hidden)return
+  pair.title=t(comparison?'stop':'bothTitle')
+  pair.querySelector('span').textContent=t(comparison?'stop':'both')
+  pair.querySelector('use').setAttribute('href',comparison?'#pause':'#play')
+}
+function finishRegion(){
+  if(comparison?.after) {
+    const [a,b]=comparison.after
+    playRegion(1,a,b,{after:null})
+  } else stopAudio()
 }
 function stopAudio(){
-  session++;activeSide=-1;stopAt=Infinity;lastPlayed=''
+  const restore=!!comparison
+  session++;activeSide=-1;stopAt=Infinity;lastPlayed='';comparison=null
   for(const p of media) p.pause()
   cancelAnimationFrame(raf)
   playerState()
-  if(data) describe()
+  if(data) {
+    if(restore)selectedTime(selected())
+    describe()
+  }
 }
-async function playRegion(i,start=null,end=null){
+async function playRegion(i,start=null,end=null,pair=null){
   if(!data) return
   if(activeSide===i && start===null){stopAudio();return}
   stopAudio()
   const run=session
+  comparison=pair
   const src=media[i]
   if(start!==null){
     const point=start===end
@@ -103,7 +124,7 @@ el('stop').onclick=stopAudio
 for(const i of [0,1]){
   const s=sliders[i],p=media[i]
   circles[i].onclick=()=>playRegion(i)
-  p.onended=()=>{if(activeSide===i)stopAudio()}
+  p.onended=()=>{if(activeSide===i && p.ended)finishRegion()}
   p.onloadedmetadata=()=>{if(data&&activeSide!==i)timeTo(i,positions[i])}
   s.oninput=()=>{if(!data)return;stopAudio();timeTo(i,+s.value)}
   s.onchange=()=>{if(data)playRegion(i)}
@@ -119,6 +140,7 @@ for(const i of [0,1]){
   s.onpointerleave=()=>{document.querySelector('.float-time').hidden=true}
 }
 function describe(){
+  compareState()
   const r=selected()
   const box=el('now')
   if(!data||!r){box.textContent=t('listenNext');return}
@@ -157,3 +179,33 @@ function playbackText(){
     placed(tr?.rows||[]).map(r=>({...r,text:r.cue.text}))
   ]
 }
+
+// Include a neighbouring line so a moved quote sounds different. Use the
+// previous line when possible, or the next line when it became the opener.
+function withNeighbour(i,start,end){
+  const list=lists[i]
+  if(start===end)return [Math.max(0,start-1900),Math.min(times(i),end+2200)]
+  let prev=null,next=null
+  for(const line of list) {
+    if(line.start===line.end)continue
+    if(line.end<=start && line.end>=start-1200 && line.start>=start-5000) prev=line
+    if(line.start>=end) {
+      if(line.start<=end+1200 && line.end<=end+5000)next=line
+      break
+    }
+  }
+  if(prev)return [prev.start,end]
+  if(next)return [start<600?0:start,next.end]
+  return [Math.max(0,start-1200),Math.min(times(i),end+1200)]
+}
+el('hearPair').onclick=()=>{
+  if(comparison){stopAudio();return}
+  const r=selected()
+  if(!data || seeking || r?.start==null || r.status==='added' || r.status==='uncovered')return
+  const before=withNeighbour(0,r.cue.start,r.cue.end)
+  const after=withNeighbour(1,r.start,r.end)
+  playRegion(0,...before,{after})
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && activeSide!==-1 && Number.isFinite(stopAt))stopAudio()
+})

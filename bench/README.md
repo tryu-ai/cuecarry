@@ -31,6 +31,30 @@ node bench/stress.mjs ../cuecarry-run
 
 Sample data from [LibriSpeech ASR](https://www.openslr.org/12/) by Vassil Panayotov, Guoguo Chen, Daniel Povey and Sanjeev Khudanpur, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Files from [Sanchit Gandhi's small selection](https://huggingface.co/datasets/sanchit-gandhi/librispeech_asr_dummy/tree/0ecd59e6c3eb60bae5e124ec827f60d5f8e2a2d1/data) are resampled, concatenated, reordered and re-encoded locally. Another [73-utterance validation sample](https://huggingface.co/datasets/hf-internal-testing/librispeech_asr_dummy/tree/5be91486e11a2d616f4ec5db8d3fd248585ac07a/clean) was used in development. This is a small engineering check using the same corpus family. The reported run used FFmpeg 8.1, PyArrow 26.0.1 and Node 26.0.0. Different decoders can change the last few milliseconds and sometimes which lines qualify.
 
+## What happens to complete subtitles?
+
+For a longer example with real cue boundaries, take the [W3C introduction to web accessibility](https://www.w3.org/WAI/videos/standards-and-benefits/) and its Spanish WebVTT. This example uses a local recut made during development to study repeated sounds.
+
+Move lines 34–36 to the opening and remove lines 21–23. Of the **46 surviving lines**, 36 were placed within 80 ms at both ends and 10 stayed in Review. All three removed lines stayed out of the draft. Adding a 3.5 s silent lead-in to the uncut file put **49 of 49** in place. Changing the play rate from 24 to 25 fps instead held **all 49**. For that job use a frame-rate conversion.
+
+To make the first edit locally, save the [video](https://media.w3.org/wai/accessibility-intro/intro.mp4) as `intro.mp4` and the [Spanish subtitles](https://www.w3.org/WAI/wai-videos/video-introduction/video-introduction.es.vtt) as `es.vtt`. Run from the repository root. The times are in milliseconds, with the end excluded.
+
+```sh
+ffmpeg -v error -i intro.mp4 -vn -ac 1 -ar 24000 -t 247 before.wav
+python3 - <<'PY'
+import wave
+cuts = [(160400,179000),(0,88200),(103000,160400),(179000,247000)]
+with wave.open('before.wav') as src, wave.open('after.wav', 'wb') as dst:
+    dst.setparams(src.getparams())
+    for start, end in cuts:
+        src.setpos(start * 24)
+        dst.writeframes(src.readframes((end-start) * 24))
+PY
+node bin/cuecarry.mjs run before.wav after.wav es.vtt -o spanish
+```
+
+In `spanish/01-es.review.csv` the expected changes in start and end are +18.600 s for lines 1–20, +3.800 s for 24–33, −160.400 s for 34–36 and −14.800 s for 37–49. Keep the original timings as the reference even if you would subtitle the passage differently.
+
 ## Two ways to get fooled
 
 [stress.mjs](stress.mjs) uses the first minute of the same recordings. Sixty intervals, each 300 ms long, one per second. These checks followed development.
@@ -42,7 +66,7 @@ Nothing here tests visual continuity. If only a shot changes, the input to the m
 
 ## An actual radio edit
 
-[The Business of Doing Good](https://onbeing.org/programs/jonathan-greenblatt-the-business-of-doing-good/) from *On Being* offers both a finished show and an unedited conversation. **Can we find a moment from the show in the longer recording?** The two downloads used here ran 53:08.637 and 1:30:03.063. No transcript, manual alignment or edit list was supplied to the program. Nobody at the show was involved.
+[The Business of Doing Good](https://onbeing.org/programs/jonathan-greenblatt-the-business-of-doing-good/) from *On Being* offers both a finished show and an unedited conversation. **Can we find a moment from the show in the longer recording?** The two downloads used here ran 53:08.637 and 1:30:03.063. No transcript, manual alignment or edit list was supplied to the program.
 
 From ten seconds into the show, try a 500 ms range every twenty seconds. Of 159 ranges, the CLI returned one location for 101. It held 58 (50 unmatched, 7 edges, 1 conflict). The first 4-second check below agreed with 95 of the 101. Its six disagreements were close to other edits. The second, shorter check was added **after seeing those disagreements**.
 

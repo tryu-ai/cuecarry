@@ -57,13 +57,38 @@ def run(browser, temp):
         for width in (320,390,660,851,1240):
             page.set_viewport_size({"width":width,"height":840})
             assert get("document.documentElement.scrollWidth") <= width+1
+    # The longer comparison includes the previous line and the new opener.
+    click("#hearPair")
+    page.wait_for_function("() => activeSide===0 && !media[0].paused")
+    assert get("media[0].currentTime") < 16
+    assert get("comparison.after") == [0,7190]
+    click("#hearPair")
+    assert get("comparison===null && activeSide===-1 && media.every(m=>m.paused)")
     click("#inspector .compare button:last-child")
     page.wait_for_function("() => activeSide===1 && !media[1].paused && media[1].currentTime>0.3")
     click("#stop")
+    # The three captions share times. Moving between them keeps the line.
+    page.select_option("#tracks","2")
+    assert get("selected().index") == 5
+    assert "Casi corté" in see("#inspector .word").inner_text()
+    page.select_option("#tracks","0")
     click("[data-filter=review]")
     assert get("selected().index") == 2
+    assert not see("#syncTiming").is_checked()
+    see("#syncTiming").check()
+    assert see("#syncPreview li").count() == 2
+    assert "El viernes" in see("#syncPreview").inner_text()
+    click("#inspector > .edit-actions button:first-child")
+    assert get("data.tracks.map(t=>counts(t.rows).skipped)") == [1,1,1,0,0]
+    page.select_option("#tracks","2")
+    assert get("selected().index") == 2
+    click("#inspector > .edit-actions button:first-child")
+    assert get("data.tracks.map(t=>counts(t.rows).skipped)") == [0,0,0,0,0]
+    page.select_option("#tracks","0")
+    click("[data-filter=review]")
     click("#inspector > .edit-actions button:first-child")
     assert get("current().rows[2].status") == "skipped"
+    assert get("data.tracks.map(t=>counts(t.rows).skipped)") == [1,0,0,0,0]
     click("#inspector > .edit-actions button:first-child")
     assert get("counts(current().rows).review") == 1
     # Editing creates an overlap, and reset removes the warning.

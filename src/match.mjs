@@ -230,6 +230,31 @@ function mergeSpans(spans) {
   return merged.sort((a,b) => a.first - b.first || a.shift - b.shift)
 }
 
+// A sound reused inside two intact scenes can connect the wrong scenes.
+// Drop that cross-link only when BOTH occurrences already have matching
+// audio that includes a full second of additional context on at least one
+// flank. A new copy or a deleted original lacks it on one timeline.
+function inContext(segments) {
+  if (segments.length < 2) return segments
+  function surrounded(side) {
+    const sorted = segments.slice().sort((a,b) => a[side] - b[side] || b.length - a.length)
+    const inside = new Set()
+    let i = 0, earlierEnd = 0, far = 0
+    for (const span of sorted) {
+      while (i < sorted.length && sorted[i][side] <= span[side] - 1000) {
+        const left = sorted[i++]
+        earlierEnd = Math.max(earlierEnd, left[side] + left.length)
+      }
+      const end = span[side] + span.length
+      if (earlierEnd >= end || far >= end + 1000) inside.add(span)
+      far = Math.max(far, end)
+    }
+    return inside
+  }
+  const before = surrounded('old'), after = surrounded('next')
+  return segments.filter(p => !before.has(p) || !after.has(p))
+}
+
 export function uncovered(map, side, minGap = 850) {
   const clips = map.segments.map(s => [s[side], s[side] + s.length]).sort((a, b) => a[0] - b[0])
   const out = []
@@ -261,5 +286,5 @@ export function align(x, y, tick = () => {}) {
     similarity: Math.round(1000 * p.score) / 1000
   }))
   tick(1)
-  return {format: 'cuecarry/1', old: ms(x.length), next: ms(y.length), segments}
+  return {format: 'cuecarry/1', old: ms(x.length), next: ms(y.length), segments: inContext(segments)}
 }

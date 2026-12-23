@@ -44,6 +44,14 @@ When multiple clocks exist, the CSV reader looks for **Timecode In** before Star
 
 For frame labels like `01:00:00:12`, choose 23.976, 24, 25, 29.97, 30, 50, 59.94 or 60 fps. Use a semicolon before the frame number for 29.97 or 59.94 drop-frame labels. If the exported notes start at the reel timecode, subtract that origin at import. Leave the origin at zero when using file-relative time. This subtraction does not affect SRT or VTT. Exports always start from file zero.
 
+## Check a line in several translations
+
+Switching subtitle tracks keeps the selected line when both files have a single cue with the same original start and end. Line numbers can differ. The position follows the original timing even after a manual edit.
+
+In **Review**, tick the box to preview other pending lines with exactly those times and the same issue. Pick a position, enter a time or skip. Each translation keeps its own text. This choice applies once. **Reset** can undo the group from any participating line. A later individual change detaches that line from the group.
+
+If the match misses a subtitle boundary by at most 20 ms, you may see a play button beside a proposed time. Listen for a clipped word, then choose the check mark to place it. This applies to SRT and WebVTT cues at least one second long. Until selected, the position stays in the review sheet as a choice.
+
 ## What gets saved
 
 - **Save SRT / VTT / TXT / CSV** exports the selected track, sorted by new time, with only placed rows. If none are placed, the draft is omitted.

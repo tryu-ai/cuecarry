@@ -92,7 +92,7 @@ async function main() {
   const tracks=[]
   for(const path of p) {
     const track = parseTrack(basename(path),await text(path),{fps,origin:v.origin})
-    track.rows=allRows(map,track.cues)
+    track.rows=allRows(map,track.cues,track.kind)
     tracks.push(track)
   }
   const {outs,meta}=deliver(map,tracks)

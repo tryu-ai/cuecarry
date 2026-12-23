@@ -48,8 +48,9 @@ function intervals(rows, side) {
   }
 }
 
-export function translator(map) {
+export function translator(map, kind = '') {
   checkMap(map)
+  const captions = kind === 'vtt' || kind === 'srt'
   const ids = new Map(map.segments.map((seg, i) => [seg, i]))
   const onOld = intervals(map.segments, 'old')
   const onNew = intervals(map.segments, 'next')
@@ -66,16 +67,22 @@ export function translator(map) {
     const to = Math.max(end, start + 1)
     const nearby = onOld(Math.max(start - 20, 0), to + 20)
     if (!nearby.length) return hold('unmatched')
-    const candidates = []
+    const candidates = [], almost = []
     for (const p of nearby) {
       const t = start + delta(p), u = end + delta(p)
-      if (!covers(p,start,to) || t < 0 || u > map.next || t >= map.next) continue
-      if (candidates.some(c => Math.abs(c.start - t) < 22)) continue
-      candidates.push({start:t, end:u, segment:ids.get(p)})
+      if (t < 0 || u > map.next || t >= map.next) continue
+      // A 20 ms analysis step can stop just short of a caption boundary.
+      // Offer the whole line to play. It still needs an explicit choice.
+      const full = covers(p, start, to)
+      if (!full && (!captions || end-start < 1000 ||
+          p.old > start+20 || p.old+p.length < end-20)) continue
+      const list = full ? candidates : almost
+      if (list.length >= 20 || list.some(c => Math.abs(c.start - t) < 22)) continue
+      list.push({start:t, end:u, segment:ids.get(p)})
       if (candidates.length === 20) break
     }
     candidates.sort((a,b) => a.start - b.start)
-    if (!candidates.length) return hold('edge')
+    if (!candidates.length) return hold('edge', almost.sort((a,b) => a.start - b.start))
     if (candidates.length > 1) return hold('multiple', candidates)
     const hit = candidates[0], shift = hit.start - start
     // A second plausible cut can start half way through a long cue.
@@ -89,8 +96,8 @@ export function translator(map) {
   }
 }
 
-export function allRows(map, cues) {
-  const translate = translator(map)
+export function allRows(map, cues, kind) {
+  const translate = translator(map, kind)
   return cues.map((cue, index) => ({index, cue, ...translate(cue)}))
 }
 
@@ -107,4 +114,32 @@ export function counts(rows) {
     result.statuses[row.status] = (result.statuses[row.status] || 0) + 1
   }
   return result
+}
+
+// Translations can have different cue counts. Only an exact, unambiguous
+// interval on the original timeline identifies a companion subtitle.
+export function siblingIndex(track, cue) {
+  if (!cue || (track?.kind !== 'srt' && track?.kind !== 'vtt')) return -1
+  let at = -1
+  for (let i = 0; i < track.cues.length; i++) {
+    const candidate = track.cues[i]
+    if (candidate.start !== cue.start || candidate.end !== cue.end) continue
+    if (at !== -1) return -1
+    at = i
+  }
+  return at
+}
+
+export function openSiblings(tracks, active, row) {
+  if (!row || INCLUDED.has(row.status) || row.status === 'skipped' ||
+      siblingIndex(active, row.cue) !== row.index) return []
+  const siblings = []
+  for (const track of tracks) {
+    if (track === active) continue
+    const index = siblingIndex(track, row.cue)
+    if (index < 0) continue
+    const before = track.rows[index]
+    if (before.status === row.status) siblings.push({track, before})
+  }
+  return siblings
 }

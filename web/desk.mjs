@@ -179,11 +179,58 @@ function redraw(){
 }
 function activateTrack(n) {
   stopAudio()
-  seeking=false;trackNo=n;filter='all';idx=0;page=0
+  const row = !seeking && filter!=='gaps' ? selected() : null
+  const sibling = row && row.status!=='added' && siblingIndex(current(), row.cue)===row.index
+    ? siblingIndex(data.tracks[n], row.cue) : -1
+  seeking=false;trackNo=n;filter='all';idx=Math.max(0,sibling);page=0
   el('searchBox').value=''
   syncSelection();redraw()
+  if (sibling >= 0) {
+    const list=el('lines'), selectedLine=list.querySelector('[aria-current=true]')
+    if (selectedLine) list.scrollTop=selectedLine.getBoundingClientRect().top-list.getBoundingClientRect().top+list.scrollTop-list.clientHeight/2
+  }
+}
+
+// A later edit detaches that row. Resetting its former group must not
+// overwrite the newer decision.
+const groupedEdits = new WeakMap()
+function liveGroup(row) {
+  return (groupedEdits.get(row)||[]).filter(x => x.track.rows[x.before.index]===x.after)
+}
+function together(row,updated) {
+  if (!el('syncTiming')?.checked || !['skipped','set'].includes(updated?.status)) return 1
+  const peers = openSiblings(data.tracks, current(), row)
+  if (!peers.length) return 1
+  const group = [{track:current(),before:row,after:updated}]
+  for (const {track,before} of peers) {
+    const after={...before,start:updated.start,end:updated.end,status:updated.status}
+    track.rows[before.index]=after
+    group.push({track,before,after})
+  }
+  for (const {after} of group) groupedEdits.set(after, group)
+  return group.length
+}
+function sharedControl(r){
+  const peers=openSiblings(data.tracks,current(),r)
+  if(!peers.length) return null
+  const box=make('div','','groupEdit')
+  const label=make('label'), check=make('input')
+  const list=make('ul')
+  check.type='checkbox';check.id='syncTiming'
+  list.id='syncPreview';list.hidden=true
+  check.setAttribute('aria-controls',list.id)
+  check.onchange=()=>{list.hidden=!check.checked}
+  label.append(check,make('span',t(peers.length===1?'linkOne':'linkMany',peers.length)))
+  for(const {track,before} of peers) {
+    const item=make('li')
+    item.append(make('b',track.name),make('span',before.cue.text))
+    list.append(item)
+  }
+  box.append(label,list)
+  return box
 }
 function changeRow(r,updated) {
+  const howMany=together(r,updated)
   const rows=current().rows
   const prev=filtered().findIndex(x=>x.index===r.index)
   if(updated) rows[r.index]=updated
@@ -197,7 +244,7 @@ function changeRow(r,updated) {
     idx=Math.max(0,Math.min(rows.length-1,r.index))
   } else idx=list[Math.min(list.length-1,Math.max(0,prev))].index
   stopAudio();syncSelection();redraw()
-  toast(t('saved'))
+  toast(howMany>1?t('linked',howMany):t('saved'))
 }
 function timeField(label,value) {
   const l=make('label')
@@ -276,9 +323,13 @@ function inspectRow(){
   if(!gap&&!custom)listen.append(btn(t('played',t('before')),'line',()=>playRegion(0,r.cue.start,r.cue.end),'play'))
   if(r.start!==null)listen.append(btn(t('played',t('after')),'line',()=>playRegion(1,r.start,r.end),'play'))
   aside.append(top,word,stamp,listen)
-  const reason={unmatched:'reasonUnmatched',multiple:'reasonMultiple',outside:'reasonOutside',conflict:'reasonConflict',edge:'reasonEdge',skipped:'reasonSkipped',uncovered:'reasonGap'}[r.status]
+  const reason=r.status==='edge' && r.options.length?'shortEdge':{unmatched:'reasonUnmatched',multiple:'reasonMultiple',outside:'reasonOutside',conflict:'reasonConflict',edge:'reasonEdge',skipped:'reasonSkipped',uncovered:'reasonGap'}[r.status]
   if(reason)aside.append(make('p',t(reason),'note'))
-  if(['multiple','conflict'].includes(r.status)){
+  if (alert && !gap) {
+    const control = sharedControl(r)
+    if (control) aside.append(control)
+  }
+  if(['multiple','conflict','edge'].includes(r.status) && r.options.length){
     const list=make('div','','options')
     for(const o of r.options){
       const row=make('div','','line-nav')
@@ -293,9 +344,14 @@ function inspectRow(){
   if(!gap){
     const controls=make('div','','edit-actions')
     if(!skip&&!custom)controls.append(btn(t('remove'),'line',()=>changeRow(r,{...r,start:null,end:null,status:'skipped'})))
-    if(skip||r.status==='set'||custom)controls.append(btn(t(custom?'delete':'undo'),'line',()=>{
+    const group=liveGroup(r)
+    if(skip||r.status==='set'||custom)controls.append(btn(group.length>1?t('resetAll',group.length):t(custom?'delete':'undo'),'line',()=>{
+      if (group.length>1) {
+        for (const {track,before} of group) track.rows[before.index]=before
+        changeRow(r,current().rows[r.index]);toast(t('linked',group.length));return
+      }
       const cue=current().cues[r.index]
-      if(cue)changeRow(r,{index:r.index,cue,...translator(data.map)(cue)})
+      if(cue)changeRow(r,{index:r.index,cue,...translator(data.map,current().kind)(cue)})
       else changeRow(r,null)
     }))
     if(!waiting(r)&&current().rows.some(waiting))controls.append(btn(t('reviewNext'),'quiet',()=>applyFilter('review')))
@@ -310,7 +366,7 @@ function inspectRow(){
 
 function initTracks(tracks,map) {
   for(const tr of tracks){
-    tr.rows=allRows(map,tr.cues)
+    tr.rows=allRows(map,tr.cues,tr.kind)
   }
 }
 el('tracks').onchange=e=>activateTrack(+e.target.value)
