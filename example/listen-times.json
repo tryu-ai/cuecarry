@@ -1,0 +1,27 @@
+{
+  "format": "cuecarry-listen/1",
+  "lang": "en",
+  "duration": 8400,
+  "cards": [
+    {
+      "number": 1,
+      "start": 400,
+      "end": 3350,
+      "question": "Was it eleven summers?",
+      "at": 0,
+      "on": 500,
+      "off": 3450,
+      "until": 4100
+    },
+    {
+      "number": 2,
+      "start": 17550,
+      "end": 20700,
+      "question": "Could we open with this line?",
+      "at": 4100,
+      "on": 4600,
+      "off": 7750,
+      "until": 8400
+    }
+  ]
+}

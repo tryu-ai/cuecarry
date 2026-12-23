@@ -36,6 +36,7 @@ function guidance(about) {
       const p=make('p');p.append(a);area.append(p)
     }
   }else{
+    part(cn?'请别人听一句':'Ask someone to listen',cn?'在右侧点「请人听这句旧版原声」，写下问题。可以从字幕里再选几句，生成短片。对方只需按编号回复。在「回复归位」里核对后，点「带回跟片」就能对照新版。换设备或关掉页面前留好试听片原件。':'Pick a row, choose “Ask about this original line” and add a question. You can add more clips from the same file. Make the video and keep your own original copy. When a reply arrives, choose “Place replies”, check the times and bring the notes back here.')
     part(cn?'听一下第六句':'Try line six',cn?'新版把“最后五秒”剪到了开头。点两次试听，听同一句从 17.55 秒移到 0.39 秒。再看「待确认」，旧版第三句没有跟过来。在「检查新增」里听结尾，有一句新台词。':'The line about the last five seconds moved from 17.55 s to 0.39 s. Play it in both edits. In Review, find the missing third line. Then open New audio? to hear a new ending.')
     part(cn?'放进自己的文件':'Bring two exports',cn?'选对照的旧版和新版，最好是同一段访谈的不同剪辑。多音轨文件建议先单独导出原声。两版需保留相同速度和部分相同原声。WAV、MP3 最稳。视频和其他格式依浏览器解码能力而定。常规读取每版最长 75 分钟，支持分段读取时最长 2 小时。长片建议用电脑。':'Choose the original and the recut with part of the same recorded sound at the same speed. Export the intended audio separately for multi-track files. Try WAV or MP3 first. Video support depends on the browser. Allow up to 75 minutes per cut or 2 hours with streaming. Use a computer for longer cuts.')
     part(cn?'找出这句话的上下文':'Find the original context',cn?'把完整访谈当作旧版，短片当作新版。只放这两份文件就能查时间。选“新版”，填入短片时间，再听旧版的上下文。仅在这两个文件之间检索。':'Use a full interview as Before and an excerpt as After. Select just these two files. Choose After and enter the moment in the excerpt, then hear the context in Before. Search is limited to these files.')
@@ -117,6 +118,7 @@ function reportError(e){
 }
 function lock(state){
   el('load').disabled=el('start').disabled=el('demo').disabled=el('plus').disabled=state
+  el('deskListen').disabled=state||!data
   el('mix').hidden=el('cancel').hidden=!state
   for (const n of popup.querySelectorAll('input,select,textarea')) n.disabled=state
 }
@@ -127,7 +129,7 @@ function progress(which,n){
 async function launch(demo=false){
   if(activeRequest)return
   const add=!demo&&appending&&data
-  if(!add&&dirty&&!confirm(t('again')))return
+  if(!add&&(dirty||listeningWork())&&!confirm(t('again')))return
   const ctrl=new AbortController()
   activeRequest=ctrl
   el('loadError').hidden=el('fail').hidden=true
@@ -153,6 +155,7 @@ async function launch(demo=false){
       initTracks(tracks,ready.map)
       const gaps=uncovered(ready.map,'next').map((p,i)=>({...p,index:i,status:'uncovered'}))
       stopAudio()
+      clearListening()
       if(data) for(const a of data.audio)URL.revokeObjectURL(a.url)
       query=null;seeking=false
       data={demo,tracks,audio:ready.tracks,map:ready.map,gaps,
@@ -196,7 +199,7 @@ el('offline').onclick=()=>download('CueCarry.html',offlineCopy,'text/html;charse
 el('stage').addEventListener('click',()=>{if(!data&&!activeRequest) openFiles()})
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')stopAudio()
-  if(!data || popup.open || el('info').open || e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,textarea,button,select,summary'))return
+  if(!data || popup.open || el('listening').open || el('info').open || e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,textarea,button,select,summary'))return
   if(e.key===' '){e.preventDefault();if(activeSide<0)playRegion(1);else stopAudio()}
   if(!seeking&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();moveBy(e.key==='ArrowUp'?-1:1)}
 })
@@ -204,7 +207,7 @@ window.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files'
 window.addEventListener('drop',e=>{
   if(!e.dataTransfer?.files.length)return
   e.preventDefault()
-  if(activeRequest||el('info').open)return
+  if(activeRequest||el('listening').open||el('info').open)return
   const files=[...e.dataTransfer.files]
   const notes=files.filter(f=>/\.(srt|vtt|csv|txt|tsv)$/i.test(f.name))
   const mediaFiles=files.filter(f=>!notes.includes(f))

@@ -1,4 +1,12 @@
 const words={
+ openListen:['Make a listening copy or place replies','选听 · 截原声或整理回复'],
+ addForReview:['Ask about this original line','请人听这句旧版原声'],
+ oldOnly:['Listening copy · original audio','选听 · 取自旧版原声'],
+ returnToWork:['Back to edits','回到跟片'],
+ recoverListen:['Save the listening tool instead','另存独立选听工具'],
+ verifySource:['Check that the listening copy came from “{0}”. Add these replies as a separate track?','请核对试听片是否剪自「{0}」。确认把这些回复作为单独一轨加进来吗？'],
+ wrongSource:['A reply falls outside this recording. Check the original version.','有批注时间超出了这份录音，请核对原片版本。'],
+ repliesReady:['Added {0} replies on a new track. Listen to both edits.','已把 {0} 条回复单放在一轨，可对照两版试听。'],
  private:['Files stay on this device','文件留在本机'],
  how:['Quick guide','怎么用'],offline:['Save offline','离线版'],
  title:['Your notes, on the new cut.','片子改了，批注跟着走。'],

@@ -115,8 +115,15 @@
     </div>
     <div id="manifest"></div>
   </div>
-  <footer><span data-t="caution"></span><span><a href="https://github.com/tryu-ai/cuecarry" rel="noreferrer" target="_blank" data-t="code"></a> · <button id="about" data-t="credits"></button></span></footer>
+  <footer><span data-t="caution"></span><button id="deskListen" data-t="openListen" disabled></button><span><a href="https://github.com/tryu-ai/cuecarry" rel="noreferrer" target="_blank" data-t="code"></a> · <button id="about" data-t="credits"></button></span></footer>
 </main>
+<dialog id="listening" aria-labelledby="listeningHeading">
+ <div class="dlg-top">
+  <strong id="listeningHeading" data-t="oldOnly"></strong>
+  <button id="deskReturn" class="line" data-t="returnToWork"></button>
+ </div>
+ <div id="listenBody"></div>
+</dialog>
 <dialog id="pick" aria-labelledby="dialogTitle">
   <div class="dlg-top"><h2 id="dialogTitle"></h2><button class="quiet close"><svg><use href="#close"/></svg></button></div>
   <div class="dlg-body">
@@ -147,6 +154,7 @@
   <div class="dlg-body" id="guide"></div>
 </dialog>
 <div role="status" id="notice" hidden></div>
+<script id="companion" type="application/json">/*LISTEN*/</script>
 <script id="sample" type="application/json">/*SAMPLE*/</script>
 <script id="module" type="application/octet-stream">/*VENDOR*/</script>
 <script id="engine" type="text/plain">/*WORKER*/</script>

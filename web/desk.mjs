@@ -300,6 +300,11 @@ function inspectRow(){
     }))
     if(!waiting(r)&&current().rows.some(waiting))controls.append(btn(t('reviewNext'),'quiet',()=>applyFilter('review')))
     aside.append(controls)
+    if(!custom){
+      const ask=btn(t('addForReview'),'quiet requestListen',()=>openListening(r.index))
+      ask.id='requestListen'
+      aside.append(ask)
+    }
   }
 }
 

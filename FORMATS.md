@@ -54,6 +54,12 @@ For frame labels like `01:00:00:12`, choose 23.976, 24, 25, 29.97, 30, 50, 59.94
 
 The page keeps the work in memory. Export before closing. Opening the hosted page contacts the page host. Analysis and playback use local data with no analytics or upload step. **Save offline** stores the untouched program and built-in example. It never saves a project. Treat ZIPs as sensitive. Source names and private text can appear in them.
 
+## Listening copies
+
+[Listen](listen/README.md) can turn selected original lines into questions for a guest. The copy uses its own clock. The card times and original times travel in the exported video. A point note can play surrounding context while retaining its original position. Check the file and version before placing replies.
+
+The main editor imports replies as point comments in a new track. The standalone tool also saves Audacity labels and a private JSON map. [Command line details](listen/README.md#a-local-script-can-place-replies) include the status of unanswered numbers.
+
 ## CLI contract
 
 ```text

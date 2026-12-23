@@ -2,7 +2,7 @@
 
 **Move subtitles and review notes to a new cut by matching the sound of two exports.**
 
-[Open the editor](https://tryu-ai.github.io/cuecarry/#en) · [Find the original quote](https://tryu-ai.github.io/cuecarry/#en-quote) · [中文说明](README.zh.md) · [How it was tested](bench/README.md)
+[Open the editor](https://tryu-ai.github.io/cuecarry/#en) · [Find the original quote](https://tryu-ai.github.io/cuecarry/#en-quote) · [Ask a guest](https://tryu-ai.github.io/cuecarry/listen/#en) · [中文说明](README.zh.md) · [How it was tested](bench/README.md)
 
 The client says “open with the line at 00:18.” You already did. Where did the other notes land?
 
@@ -17,6 +17,12 @@ In the sample, **00:18 becomes 00:00.840**. One line is gone, two more swap plac
 3. Open **Review** to hear what got left behind. **New audio?** flags stretches of the recut worth checking for extra dialogue. Edit, skip or add a line, then export the drafts and review sheets together.
 
 For a clip and a full interview, open [Find time](https://tryu-ai.github.io/cuecarry/#en-quote). Use the full recording as Before and the clip as After. Enter a moment in either file. **Hear context** plays the surrounding seconds in the other recording. No captions needed.
+
+## A guest only needs to hear two lines
+
+[Make an 8.4-second listening copy](https://tryu-ai.github.io/cuecarry/listen/#en). Pick the lines, add a question to each, and send the short video yourself. Your guest can reply “2 Keep it at the end” in the same chat. In the example, number 2 takes you to 17.55 seconds in the original and 0.39 seconds in the recut.
+
+In the editor, choose **Ask about this original line**. A reply comes back as a separate track. With one recording, use [Listen on its own](listen/README.md). Keep the exported video or JSON map to restore the times, and check the excerpts before sharing.
 
 ## Use your own files
 
@@ -55,7 +61,7 @@ For batch jobs or assistants, add `--strict`. Exit 2 keeps the output but flags 
 
 ```sh
 node build.mjs
-node --test test/*.test.mjs
+node --test test/*.test.mjs listen/*.test.mjs
 ```
 
 The [optional browser test](test/browser.py) exercises file import, two-way search, playback, edits, undo, export and reopening offline. The [benchmark](bench/README.md) includes a real broadcast edit and a controlled test with known cuts.

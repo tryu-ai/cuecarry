@@ -9,7 +9,8 @@ Copyright (c) 2026-present, Vanilagy and contributors
 Mozilla Public License, version 2.0. See vendor/LICENSE.MPL.
 
 vendor/mediabunny.min.mjs is the unmodified dist/bundles/mediabunny.min.mjs
-from the release below. index.html embeds that same module, gzip-compressed.
+from the release below. index.html and listen/index.html both embed the
+same module, gzip-compressed.
 Its source is available under the MPL-2.0 in the src directory of this archive
 https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz
 https://github.com/Vanilagy/mediabunny/tree/4a470008c6ec73c0ae614d7446e84374f78770ac

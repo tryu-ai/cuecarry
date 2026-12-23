@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; media-src blob: data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="description" content="Turn the lines a guest needs to check into a short listening copy. Select sound by time or subtitle, add a question, then put numbered replies back on the original timeline. Works offline.">
+<meta name="theme-color" content="#f6f7f2">
+<title>CueCarry · Just these clips</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 36'%3E%3Crect width='40' height='36' rx='10' fill='%23095c49'/%3E%3Cpath stroke='%23ffce81' stroke-width='4' fill='none' d='M8 10h6q5 0 8 8t7 8h3'/%3E%3Cpath stroke='%23b5efd6' stroke-width='4' fill='none' d='M8 26h4q5 0 8-8t7-8h5'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head><body>
+<noscript>Please enable JavaScript to work with local files. 请允许 JavaScript 读取你选择的本地文件。</noscript>
+<svg class="symbols" aria-hidden="true">
+  <symbol id="ico-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3l15 9-15 9z"/></symbol>
+  <symbol id="ico-stop" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="ico-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="ico-open" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v3M3 19l3-8h16l-3 8z"/></symbol>
+  <symbol id="ico-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="ico-list" viewBox="0 0 24 24"><path d="M3 6h1M3 12h1M3 18h1M9 6h12M9 12h12M9 18h12"/></symbol>
+  <symbol id="ico-edit" viewBox="0 0 24 24"><path d="M4 15L16 3l5 5L9 20l-6 1zM14 5l5 5"/></symbol>
+  <symbol id="ico-reply" viewBox="0 0 24 24"><path d="M10 5L3 12l7 7v-4c6 0 9 1 11 4-.4-7-3-10-11-10z"/></symbol>
+  <symbol id="ico-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></symbol>
+  <symbol id="ico-shield" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V6a4 4 0 118 0v4m-4 5v2"/></symbol>
+  <symbol id="ico-up" viewBox="0 0 24 24"><path d="M5 14l7-7 7 7"/></symbol>
+  <symbol id="ico-down" viewBox="0 0 24 24"><path d="M5 10l7 7 7-7"/></symbol>
+  <symbol id="ico-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="ico-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 15h-1V3h12v1"/></symbol>
+</svg>
+<header><div class="bar frame">
+<div class="brand"><svg viewBox="0 0 40 36" aria-hidden="true"><rect width="40" height="36" rx="10" fill="#095c49"/><g fill="none" stroke-width="4.3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M8 10h6q5 0 8 8t7 8h3" stroke="#ffce81"/><path d="M8 26h4q5 0 8-8t7-8h5" stroke="#b5efd6"/></g></svg>CueCarry</div>
+<span class="brandpart" data-key="name"></span>
+<span class="privacy"><svg><use href="#ico-shield"/></svg><span data-key="local"></span></span>
+<nav><button id="offline" class="bare"><svg><use href="#ico-save"/></svg><span data-key="offline"></span></button><button id="language" class="outline"></button></nav>
+</div></header>
+<main class="frame">
+<section class="intro">
+  <div><h1 data-key="title"></h1><p data-key="lede"></p></div>
+  <button id="choose" class="primary"><svg><use href="#ico-open"/></svg><span data-key="open"></span></button>
+  <input type="file" id="mediaFile" accept="video/*,audio/*,.mp3,.mp4,.mov,.m4a,.wav,.flac,.webm,.ogg,.mkv" hidden>
+</section>
+<div id="mainAlert" role="status" class="message" hidden></div>
+<div class="board">
+  <section class="left" aria-labelledby="watch">
+    <div class="legend"><span id="watch" data-key="preview"></span><span class="count" id="total"></span></div>
+    <div class="screen">
+      <canvas width="900" height="900" id="screen"></canvas>
+      <button id="mainPlay" class="floatPlay"></button>
+      <div class="empty" id="empty" hidden><button id="addFirst" class="outline" data-key="first"></button></div>
+    </div>
+    <div class="transport"><button id="play" class="round"></button><input type="range" id="scrub" min="0" max="1000" value="0" step="10" aria-labelledby="watch"><span id="elapsed"></span></div>
+    <audio id="audioMix" preload="auto"></audio>
+  </section>
+  <section class="right" aria-labelledby="which">
+    <div class="paper">
+      <div class="source">
+        <div class="fileInfo"><span id="sampleMark" data-key="sample"></span><strong id="sourceName"></strong><span id="fullLength"></span></div>
+        <button id="original" class="link" aria-controls="originPlayer" aria-expanded="false" data-key="source"></button>
+      </div>
+      <audio id="originPlayer" preload="metadata" controls hidden></audio>
+      <p id="anchorTip" data-key="answerTip" hidden></p>
+      <h2 id="which" data-key="which"></h2>
+      <div id="tray"></div>
+      <div class="controls">
+       <button id="addClip" class="outline"><svg><use href="#ico-plus"/></svg><span data-key="mark"></span></button>
+       <button id="fromText" class="outline"><svg><use href="#ico-list"/></svg><span data-key="import"></span></button>
+      </div>
+      <div class="output">
+        <div><strong id="duration"></strong><small data-key="note"></small></div>
+        <button id="generate" class="primary"></button>
+      </div>
+    </div>
+    <div class="next"><div><h2 data-key="after"></h2><p data-key="afterTip"></p></div>
+      <button id="replies" class="bare"><svg><use href="#ico-reply"/></svg><span data-key="goReply"></span></button></div>
+  </section>
+</div>
+<details><summary data-key="more"></summary>
+<div class="help">
+ <p data-key="how1"></p><p data-key="how2"></p><p data-key="how3"></p><p data-key="how4"></p>
+</div></details>
+<footer>
+ <a id="back" href="https://tryu-ai.github.io/cuecarry/" target="_blank" rel="noreferrer" data-key="back"></a>
+ <a href="https://github.com/tryu-ai/cuecarry" target="_blank" rel="noreferrer" data-key="code"></a>
+ <button id="again" class="link" data-key="demo"></button>
+ <span data-key="sound"></span>
+</footer>
+</main>
+<dialog id="panel" aria-labelledby="panelTitle">
+ <div class="heading"><h2 id="panelTitle"></h2><button id="x" class="round"><svg><use href="#ico-close"/></svg></button></div>
+ <div class="scroll" id="scroll"><div id="body"></div><div class="message" id="panelAlert" role="status" hidden></div></div>
+ <div id="actions" class="actions"></div>
+</dialog>
+<template id="cutEditor">
+ <div class="editTimes">
+  <label><span data-key="in"></span><input id="fromAt" type="text" inputmode="text" autocomplete="off" spellcheck="false"></label>
+  <label><span data-key="out"></span><input id="toAt" type="text" inputmode="text" autocomplete="off" spellcheck="false"></label>
+ </div>
+ <p data-key="timesHelp" class="subtle"></p>
+ <label class="replyPin"><span data-key="anchor"></span><input id="anchor" type="text" autocomplete="off" spellcheck="false"></label>
+ <button class="outline" id="reviewCut"></button><audio id="reviewAudio" preload="auto" hidden controls></audio>
+ <label class="qField"><span data-key="question"></span><textarea id="ask" rows="2" maxlength="168" spellcheck="true"></textarea></label>
+ <p class="subtle" id="hint"></p>
+</template>
+<script type="text/plain" id="codec">/*CODEC*/</script>
+<script type="text/plain" id="sound">/*SOUND*/</script>
+<script>/*SCRIPT*/</script>
+</body></html>
